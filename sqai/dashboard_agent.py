@@ -1,9 +1,9 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import AIMessage
 from pydantic import BaseModel, Field
-from llm import llm_3
-from prompts import DASHBOARD_PLAN_PROMPT, DASHBOARD_CODE_PROMPT
-from state import AgentState
+from sqai.llm import llm_3
+from sqai.prompts import DASHBOARD_PLAN_PROMPT, DASHBOARD_CODE_PROMPT
+from sqai.state import AgentState
 import json
 import logging
 import os

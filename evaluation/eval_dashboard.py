@@ -7,12 +7,12 @@ from pydantic import BaseModel, Field
 from langsmith import Client
 from openevals.llm import create_llm_as_judge
 from langchain_core.messages import HumanMessage
-import dashboard_agent
-from dashboard_agent import dashboard_node, route_after_dashboard
-from prompts import CLARIFICATION_REPLY_PROMPT, DASHBOARD_EVAL_PROMPT
-from graph import graph
+import sqai.dashboard_agent as dashboard_agent
+from sqai.dashboard_agent import dashboard_node, route_after_dashboard
+from sqai.prompts import CLARIFICATION_REPLY_PROMPT, DASHBOARD_EVAL_PROMPT
+from sqai.graph import graph
 # Reuse the judge model from the SQL evaluation harness.
-from tests_gemini import llm_judge
+from evaluation.eval_sql_gemini import llm_judge
 
 load_dotenv()
 
@@ -22,8 +22,10 @@ client = Client()
 DATASET_NAME = "sqai-dashboard-eval"
 
 # Anchored to this file, the cwd is not reliably the repo root.
-QUESTIONS_FILE = Path(__file__).parent / "test_questions(AutoRecovered).xlsx"
-EXPORT_DIR = Path(__file__).parent / "langsmith_export"
+# Question set lives in the repo-level data folder.
+QUESTIONS_FILE = Path(__file__).resolve().parents[1] / "data" / "test_questions.xlsx"
+# Results go to the gitignored results folder.
+EXPORT_DIR = Path(__file__).resolve().parents[1] / "results"
 
 # Cache generated rows separately from judge scores.
 ROWS_FILE = EXPORT_DIR / "dashboard_rows.csv"

@@ -1,8 +1,8 @@
 from langchain_community.utilities import SQLDatabase
 from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
-from llm import llm_1, llm_2
-from prompts import SCHEMA_SELECTOR_PROMPT, SQL_PROMPT, SQL_VALIDATION_PROMPT
-from state import AgentState
+from sqai.llm import llm_1, llm_2
+from sqai.prompts import SCHEMA_SELECTOR_PROMPT, SQL_PROMPT, SQL_VALIDATION_PROMPT
+from sqai.state import AgentState
 from langchain_core.messages import AIMessage
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field

@@ -12,8 +12,8 @@ from langsmith.evaluation import evaluate
 from openevals.llm import create_llm_as_judge
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
-from prompts import SQL_EVAL_PROMPT, ANSWER_EVAL_PROMPT
-from graph import graph
+from sqai.prompts import SQL_EVAL_PROMPT, ANSWER_EVAL_PROMPT
+from sqai.graph import graph
 
 load_dotenv()
 
@@ -24,7 +24,8 @@ client = Client()
 DATASET_NAME = "sqai-text2sql-eval"
 
 # Anchored to this file, the cwd is not reliably the repo root.
-QUESTIONS_FILE = Path(__file__).parent / "test_questions(AutoRecovered).xlsx"
+# Question set lives in the repo-level data folder.
+QUESTIONS_FILE = Path(__file__).resolve().parents[1] / "data" / "test_questions.xlsx"
 
 # Pair each user question with its reference SQL.
 INPUT_COLUMNS = ["QUESTION"]

@@ -2,7 +2,9 @@ import os
 
 import streamlit as st
 
-_GRAPH_IMAGE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "graph.png")
+# Graph diagram lives in the repo-level docs folder.
+_GRAPH_IMAGE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "docs", "graph.png")
 
 STAGES = [
     ("Supervisor", "Reads your message and decides whether it's a data "

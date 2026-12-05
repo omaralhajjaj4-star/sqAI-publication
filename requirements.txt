@@ -27,3 +27,4 @@ langsmith
 openevals
 langchain-openai
 sqlglot
+litellm

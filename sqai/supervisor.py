@@ -1,12 +1,12 @@
 from pydantic import BaseModel, Field
 from typing import Literal
-from state import AgentState
+from sqai.state import AgentState
 from langchain_groq import ChatGroq
 import re
 from pathlib import Path
-from llm import llm_1
+from sqai.llm import llm_1
 from dotenv import load_dotenv
-from prompts import *
+from sqai.prompts import *
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
 load_dotenv()

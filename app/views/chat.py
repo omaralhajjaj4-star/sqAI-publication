@@ -1,12 +1,12 @@
 import streamlit as st
 
-from pipeline import (
+from app.pipeline import (
     ensure_session,
     new_conversation,
     regenerate_dashboard,
     run_turn,
 )
-from ui_helpers import (
+from app.ui_helpers import (
     coerce_for_display,
     render_details,
     render_download_buttons,

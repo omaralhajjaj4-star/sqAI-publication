@@ -2,16 +2,15 @@
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import StateGraph, START, END
-from state import AgentState
+from sqai.state import AgentState
 import traceback
-from supervisor import supervisor_node, route_from_supervisor
+from sqai.supervisor import supervisor_node, route_from_supervisor
 import pandas as pd
 import sys
-from eda_agent import eda_node, route_after_eda
-from dashboard_agent import dashboard_node, route_after_dashboard
-import gradio as gr
+from sqai.eda_agent import eda_node, route_after_eda
+from sqai.dashboard_agent import dashboard_node, route_after_dashboard
 import plotly.graph_objects as go
-from sql_agents import (
+from sqai.sql_agents import (
     schema_selector_node,
     sql_writer_node,
     executor_node,
@@ -99,7 +98,7 @@ def _print_result(label, state):
     print()
 
 if __name__ == "__main__":
-    graph.get_graph().draw_mermaid_png(output_file_path="graph.png")
+    graph.get_graph().draw_mermaid_png(output_file_path="docs/graph.png")
 
     try: 
         result = graph.invoke({

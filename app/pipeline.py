@@ -24,7 +24,7 @@ def get_graph():
     Deferred because importing it opens the database connection, and
     cached so that happens once per server rather than once per rerun.
     """
-    from graph import graph
+    from sqai.graph import graph
 
     return graph
 
@@ -70,7 +70,7 @@ def run_dashboard_only(state: dict, regenerate: bool = False) -> dict:
     supervisor decides wants_dashboard itself and overwrites anything we
     pass in, so the toggle cannot work through the graph.
     """
-    from dashboard_agent import dashboard_node, route_after_dashboard
+    from sqai.dashboard_agent import dashboard_node, route_after_dashboard
 
     if regenerate:
         # Clear chart state so regeneration creates a new plan.

@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 import pandas as pd
 import sqlglot
-import time
 from sqlglot import exp
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
@@ -13,10 +12,9 @@ from langsmith.evaluation import evaluate
 from openevals.llm import create_llm_as_judge
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
-from prompts import SQL_EVAL_PROMPT, ANSWER_EVAL_PROMPT
-from graph import graph
-import litellm
-litellm.drop_params = True
+from sqai.prompts import SQL_EVAL_PROMPT, ANSWER_EVAL_PROMPT
+from sqai.graph import graph
+
 load_dotenv()
 
 # Create the LangSmith client.
@@ -26,7 +24,8 @@ client = Client()
 DATASET_NAME = "sqai-text2sql-eval"
 
 # Anchored to this file, the cwd is not reliably the repo root.
-QUESTIONS_FILE = Path(__file__).parent / "test_questions(AutoRecovered).xlsx"
+# Question set lives in the repo-level data folder.
+QUESTIONS_FILE = Path(__file__).resolve().parents[1] / "data" / "test_questions.xlsx"
 
 # Pair each user question with its reference SQL.
 INPUT_COLUMNS = ["QUESTION"]
@@ -158,8 +157,6 @@ def run_pipeline(inputs: dict) -> dict:
     reasons rather than for SQL quality. Any failure comes back as a
     normal result so one bad example does not abort the other nineteen.
     """
-    print(f"STARTING: {inputs['QUESTION']}", flush=True)
-    time.sleep(5) 
     question = inputs["QUESTION"]
     asked = reply = ""
 
@@ -282,15 +279,17 @@ def needed_clarification(outputs):
 
 # Run serially to keep prompts and rate limits reliable.
 if __name__ == "__main__":
+    # Resume evaluation from an optional zero-based start index.
+    offset = int(sys.argv[1]) if len(sys.argv) > 1 else 0
 
     evaluate(
         run_pipeline,
-        data=list(client.list_examples(dataset_name=DATASET_NAME
-                                       )),
+        data=list(client.list_examples(dataset_name=DATASET_NAME,
+                                       offset=offset)),
         evaluators=[sql_semantic_correctness, component_correctness,
                     execution_accuracy, answer_correctness, retry_count,
                     needed_clarification],
-        experiment_prefix="glm-4.5-flash",
+        experiment_prefix="llama-3.3-70b",
         max_concurrency=0,
         client=client,
     )
