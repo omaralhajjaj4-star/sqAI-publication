@@ -1,0 +1,293 @@
+db_id,question,evidence,SQL,difficulty
+financial,How many accounts who have region in Prague are eligible for loans?,A3 contains the data of region,SELECT COUNT(T1.account_id) FROM account AS T1 INNER JOIN loan AS T2 ON T1.account_id = T2.account_id INNER JOIN district AS T3 ON T1.district_id = T3.district_id WHERE T3.A3 = 'Prague',simple
+financial,"What are the overall statistics for female clients in districts where the average salary is between 6,000 and 10,000, ranking in the top 3 for salary within their region, having at least 5 female clients, and with active loan accounts?","Average salary refers to A11; Female refers to gender = 'F'; Loan status: 'A' = active, 'B' = completed, 'C' = defaulted","WITH DistrictStats AS (
+    SELECT 
+        d.district_id,
+        d.A2 AS district_name,
+        d.A3 AS region,
+        d.A11 AS avg_salary,
+        COUNT(DISTINCT c.client_id) AS female_clients,
+        AVG(CAST(strftime('%Y', 'now') - strftime('%Y', c.birth_date) AS INTEGER)) AS avg_age,
+        RANK() OVER (PARTITION BY d.A3 ORDER BY d.A11 DESC) AS salary_rank_in_region
+    FROM 
+        district d
+    JOIN 
+        client c ON d.district_id = c.district_id
+    WHERE 
+        c.gender = 'F'
+    GROUP BY 
+        d.district_id, d.A2, d.A3, d.A11
+    HAVING 
+        d.A11 BETWEEN 6000 AND 10000
+),
+AccountActivity AS (
+    SELECT 
+        a.district_id,
+        COUNT(DISTINCT a.account_id) AS total_accounts,
+        COUNT(DISTINCT l.loan_id) AS total_loans,
+        ROUND(AVG(l.amount), 2) AS avg_loan_amount,
+        SUM(CASE WHEN l.status = 'A' THEN 1 ELSE 0 END) AS active_loans,
+        SUM(CASE WHEN l.status = 'B' THEN 1 ELSE 0 END) AS completed_loans,
+        SUM(CASE WHEN l.status = 'C' THEN 1 ELSE 0 END) AS defaulted_loans
+    FROM 
+        account a
+    LEFT JOIN 
+        loan l ON a.account_id = l.account_id
+    JOIN 
+        disp d ON a.account_id = d.account_id
+    JOIN 
+        client c ON d.client_id = c.client_id
+    WHERE 
+        c.gender = 'F'
+    GROUP BY 
+        a.district_id
+)
+SELECT 
+    COUNT(DISTINCT ds.district_id) AS district_count,
+    SUM(ds.female_clients) AS total_female_clients,
+    ROUND(AVG(ds.avg_salary), 2) AS average_female_salary,
+    ROUND(AVG(ds.avg_age), 1) AS average_female_age,
+    SUM(aa.total_accounts) AS total_female_accounts,
+    SUM(aa.total_loans) AS total_female_loans,
+    ROUND(AVG(aa.avg_loan_amount), 2) AS average_female_loan_amount,
+    SUM(aa.active_loans) AS active_female_loans,
+    SUM(aa.completed_loans) AS completed_female_loans,
+    SUM(aa.defaulted_loans) AS defaulted_female_loans,
+    GROUP_CONCAT(DISTINCT ds.region) AS regions_represented
+FROM 
+    DistrictStats ds
+JOIN 
+    AccountActivity aa ON ds.district_id = aa.district_id
+WHERE 
+    ds.salary_rank_in_region <= 3
+    AND ds.female_clients >= 5
+    AND aa.total_loans > 0;",challenging
+financial,List out the account numbers of clients who are youngest and have highest average salary?,"If the person A's birthdate < B's birthdate, it means that person B is younger than person A; A11 refers to average salary","SELECT T1.account_id FROM account AS T1 INNER JOIN disp AS T2 ON T1.account_id = T2.account_id INNER JOIN client AS T3 ON T2.client_id = T3.client_id INNER JOIN district AS T4 ON T1.district_id = T4.district_id WHERE T3.client_id = ( SELECT T3.client_id FROM client AS T3 INNER JOIN disp AS T2 ON T3.client_id = T2.client_id INNER JOIN account AS T1 ON T2.account_id = T1.account_id INNER JOIN district AS T4 ON T1.district_id = T4.district_id WHERE T3.birth_date = (SELECT MAX(birth_date) FROM client) ORDER BY T4.A11, T3.client_id DESC LIMIT 1)",moderate
+financial,"What is the demographic breakdown and financial profile of account owners who receive weekly statements, segmented by gender, age group, and region?","Weekly statements refers to frequency = 'POPLATEK TYDNE'; age groups are defined as Young (under 30), Middle-aged (30-50), and Senior (over 50); PRIJEM represents income transactions and VYDAJ represents expense transactions.","WITH CustomerWeeklyStatements AS (
+    SELECT 
+        T2.client_id,
+        T1.account_id,
+        T1.district_id,
+        T1.date AS account_open_date,
+        COUNT(DISTINCT T3.card_id) AS num_cards
+    FROM 
+        account AS T1
+    INNER JOIN 
+        disp AS T2 ON T1.account_id = T2.account_id
+    LEFT JOIN
+        card AS T3 ON T2.disp_id = T3.disp_id
+    WHERE 
+        T2.type = 'OWNER' 
+        AND T1.frequency = 'POPLATEK TYDNE'
+    GROUP BY
+        T2.client_id, T1.account_id, T1.district_id, T1.date
+),
+ClientInfo AS (
+    SELECT 
+        c.client_id,
+        c.gender,
+        c.birth_date,
+        CASE
+            WHEN strftime('%Y', 'now') - strftime('%Y', c.birth_date) - (strftime('%m-%d', 'now') < strftime('%m-%d', c.birth_date)) < 30 THEN 'Young'
+            WHEN strftime('%Y', 'now') - strftime('%Y', c.birth_date) - (strftime('%m-%d', 'now') < strftime('%m-%d', c.birth_date)) BETWEEN 30 AND 50 THEN 'Middle-aged'
+            ELSE 'Senior'
+        END AS age_group,
+        d.A2 AS district_name,
+        d.A3 AS region
+    FROM 
+        client c
+    JOIN 
+        district d ON c.district_id = d.district_id
+),
+LoanAndTransactionData AS (
+    SELECT 
+        cws.client_id,
+        COUNT(DISTINCT l.loan_id) AS num_loans,
+        COALESCE(SUM(l.amount), 0) AS total_loan_amount,
+        COALESCE(MAX(l.amount), 0) AS max_loan_amount,
+        COUNT(DISTINCT t.trans_id) AS num_transactions,
+        COALESCE(SUM(CASE WHEN t.type = 'PRIJEM' THEN t.amount ELSE 0 END), 0) AS total_income,
+        COALESCE(SUM(CASE WHEN t.type = 'VYDAJ' THEN t.amount ELSE 0 END), 0) AS total_expense
+    FROM 
+        CustomerWeeklyStatements cws
+    LEFT JOIN 
+        loan l ON cws.account_id = l.account_id
+    LEFT JOIN 
+        trans t ON cws.account_id = t.account_id
+    GROUP BY 
+        cws.client_id
+)
+
+SELECT 
+    COUNT(DISTINCT cws.client_id) AS total_weekly_owners,
+    ci.gender,
+    ci.age_group,
+    ci.region,
+    ROUND(AVG(cws.num_cards), 2) AS avg_cards_per_customer,
+    ROUND(AVG(ltd.num_loans), 2) AS avg_loans_per_customer,
+    ROUND(AVG(ltd.total_loan_amount), 2) AS avg_loan_amount,
+    ROUND(AVG(ltd.num_transactions), 2) AS avg_transactions,
+    ROUND(AVG(ltd.total_income - ltd.total_expense), 2) AS avg_net_balance,
+    COUNT(DISTINCT CASE WHEN ltd.num_loans > 0 THEN cws.client_id END) AS customers_with_loans,
+    ROUND(COUNT(DISTINCT CASE WHEN ltd.num_loans > 0 THEN cws.client_id END) * 100.0 / COUNT(DISTINCT cws.client_id), 2) AS percent_with_loans
+FROM 
+    CustomerWeeklyStatements cws
+JOIN 
+    ClientInfo ci ON cws.client_id = ci.client_id
+JOIN 
+    LoanAndTransactionData ltd ON cws.client_id = ltd.client_id
+GROUP BY 
+    ci.gender, ci.age_group, ci.region
+ORDER BY 
+    total_weekly_owners DESC;",challenging
+financial,List out the accounts who have the earliest trading date in 1995 ?,,"SELECT DISTINCT account_id
+FROM trans
+WHERE STRFTIME('%Y', date) = '1995'
+  AND date = (SELECT MIN(date) FROM trans WHERE STRFTIME('%Y', date) = '1995')
+ORDER BY account_id ASC;",simple
+financial,"For the client who applied the biggest loan, what was his/her first amount of transaction after opened the account?",,"WITH max_loan_account AS (
+    SELECT l.account_id, a.date AS account_open_date
+    FROM loan l
+    JOIN account a ON l.account_id = a.account_id
+    ORDER BY l.amount DESC
+    LIMIT 1
+)
+SELECT t.amount
+FROM trans t
+JOIN max_loan_account m ON t.account_id = m.account_id
+WHERE t.date >= m.account_open_date
+ORDER BY t.date ASC
+LIMIT 1",simple
+financial,"What is the district name, number of inhabitants, total number of clients, number of male clients, and percentage of male clients for the most populated district in the south Bohemia region?","Percentage of male clients = (number of male clients / total number of clients) * 100. Male refers to gender = 'M'. A3 is the region name, A2 is the district name, and A4 contains the number of inhabitants.","WITH RegionStats AS (
+    SELECT 
+        d.district_id,
+        d.A3 AS region,
+        CAST(d.A4 AS INTEGER) AS inhabitants,
+        COUNT(DISTINCT c.client_id) AS total_clients,
+        SUM(CASE WHEN c.gender = 'M' THEN 1 ELSE 0 END) AS male_clients,
+        RANK() OVER (PARTITION BY d.A3 ORDER BY CAST(d.A4 AS INTEGER) DESC) AS population_rank
+    FROM 
+        district d
+    LEFT JOIN 
+        client c ON d.district_id = c.district_id
+    WHERE 
+        d.A3 = 'south Bohemia'
+    GROUP BY 
+        d.district_id, d.A3, d.A4
+)
+SELECT 
+    rs.district_id,
+    d.A2 AS district_name,
+    rs.region,
+    rs.inhabitants,
+    rs.total_clients,
+    rs.male_clients,
+    CASE 
+        WHEN rs.total_clients > 0 THEN ROUND((rs.male_clients * 100.0 / rs.total_clients), 2)
+        ELSE 0 
+    END AS pct_male
+FROM 
+    RegionStats rs
+JOIN 
+    district d ON rs.district_id = d.district_id
+WHERE 
+    rs.population_rank = 1
+ORDER BY 
+    rs.inhabitants DESC, rs.district_id
+LIMIT 1;",challenging
+financial,"For the client whose loan was approved first in 1993/7/5, what is the increase rate of his/her account balance from 1993/3/22 to 1998/12/27?",Increase rate of his/her account balance = [(balance of date A - balance of date B) / balance of Date B] * 100%,"SELECT CAST((SUM(IIF(T3.date = '1998-12-27', T3.balance, 0)) - SUM(IIF(T3.date = '1993-03-22', T3.balance, 0))) AS REAL) * 100 / SUM(IIF(T3.date = '1993-03-22', T3.balance, 0)) FROM loan AS T1 INNER JOIN account AS T2 ON T1.account_id = T2.account_id INNER JOIN trans AS T3 ON T3.account_id = T2.account_id WHERE T1.date = '1993-07-05'",challenging
+financial,Which are the top ten withdrawals (non-credit card) by district names for the month of January 1996?,Non-credit card withdraws refers to type = 'VYDAJ'; January 1996 can be found by date LIKE '1996-01%' in the database; A2 means district names,"SELECT 
+    T1.A2 AS district_name,  
+    SUM(T3.amount) AS total_non_credit_withdrawals  
+FROM district AS T1
+INNER JOIN account AS T2 ON T1.district_id = T2.district_id
+INNER JOIN trans AS T3 ON T2.account_id = T3.account_id
+WHERE 
+    T3.type = 'VYDAJ' 
+    AND T3.date LIKE '1996-01%'  
+GROUP BY T1.A2 
+ORDER BY total_non_credit_withdrawals DESC 
+LIMIT 10;",moderate
+financial,Which district has highest active loan?,"A3 refers to district names; Active loan refers to running contracts; Status = 'C' stands for running contract, OK so far; Status = 'D' stands for running contract, client in debt","SELECT T2.A3 FROM account AS T1 INNER JOIN district AS T2 ON T1.district_id = T2.district_id INNER JOIN loan AS T3 ON T1.account_id = T3.account_id WHERE T3.status IN ('C', 'D') GROUP BY T2.A3 ORDER BY SUM(T3.amount) DESC LIMIT 1",moderate
+financial,What is the average loan amount by male borrowers?,Male refers to gender = 'M',SELECT AVG(T4.amount) FROM client AS T1 INNER JOIN disp AS T2 ON T1.client_id = T2.client_id INNER JOIN account AS T3 ON T2.account_id = T3.account_id INNER JOIN loan AS T4 ON T3.account_id = T4.account_id WHERE T1.gender = 'M',simple
+financial,"Who are the account holder identification numbers whose who have transactions on the credit card with the amount is less than the average, in 1998?",Operation = 'VYBER KARTOU' refers to credit card withdrawal,"SELECT DISTINCT T1.account_id FROM trans AS T1 INNER JOIN account AS T2 ON T1.account_id = T2.account_id WHERE STRFTIME('%Y', T1.date) = '1998' AND T1.operation = 'VYBER KARTOU' AND T1.amount < (SELECT AVG(amount) FROM trans WHERE STRFTIME('%Y', date) = '1998')",moderate
+financial,"For each district, how many classic credit card holders who are account owners are there, and what are their average loan amounts, account balances, loan performance, district salary, and unemployment rate?",Account owners refer to disp.type = 'OWNER'. Good loans refer to status = 'A' and bad loans refer to status = 'B'. Account balance is calculated as total income minus total expense.,"WITH loan_stats AS (
+    SELECT 
+        l.account_id,
+        COUNT(l.loan_id) AS loan_count,
+        AVG(l.amount) AS avg_loan_amount,
+        SUM(CASE WHEN l.status = 'A' THEN 1 ELSE 0 END) AS good_loans,
+        SUM(CASE WHEN l.status = 'B' THEN 1 ELSE 0 END) AS bad_loans
+    FROM loan l
+    GROUP BY l.account_id
+),
+account_activity AS (
+    SELECT 
+        a.account_id,
+        COUNT(t.trans_id) AS transaction_count,
+        MAX(t.date) AS last_transaction_date,
+        SUM(CASE WHEN t.type = 'PRIJEM' THEN t.amount ELSE 0 END) AS total_income,
+        SUM(CASE WHEN t.type = 'VYDAJ' THEN t.amount ELSE 0 END) AS total_expense
+    FROM account a
+    LEFT JOIN trans t ON a.account_id = t.account_id
+    GROUP BY a.account_id
+),
+district_metrics AS (
+    SELECT 
+        d.district_id,
+        d.A2 AS district_name,
+        d.A11 AS avg_salary,
+        d.A12 AS unemployment_rate_95,
+        RANK() OVER (ORDER BY d.A11 DESC) AS salary_rank,
+        RANK() OVER (ORDER BY d.A12) AS unemployment_rank
+    FROM district d
+)
+
+SELECT 
+    COUNT(c.card_id) AS eligible_classic_cards,
+    dm.district_name,
+    ROUND(AVG(ls.avg_loan_amount), 2) AS avg_loan_amount,
+    ROUND(AVG(aa.total_income - aa.total_expense), 2) AS avg_account_balance,
+    SUM(ls.good_loans) AS total_good_loans,
+    SUM(ls.bad_loans) AS total_bad_loans,
+    ROUND(AVG(dm.avg_salary), 2) AS district_avg_salary,
+    ROUND(AVG(dm.unemployment_rate_95), 2) AS district_unemployment_rate
+FROM card c
+INNER JOIN disp d ON c.disp_id = d.disp_id
+INNER JOIN account a ON d.account_id = a.account_id
+INNER JOIN district_metrics dm ON a.district_id = dm.district_id
+LEFT JOIN loan_stats ls ON a.account_id = ls.account_id
+LEFT JOIN account_activity aa ON a.account_id = aa.account_id
+WHERE c.type = 'classic' 
+AND d.type = 'OWNER'
+GROUP BY dm.district_name
+HAVING COUNT(c.card_id) > 0
+ORDER BY eligible_classic_cards DESC, avg_loan_amount DESC;",challenging
+financial,Please list all the transactions made by accounts from district 5.,,SELECT T3.trans_id FROM district AS T1 INNER JOIN account AS T2 ON T1.district_id = T2.district_id INNER JOIN trans AS T3 ON T2.account_id = T3.account_id WHERE T1.district_id = 5,simple
+financial,What was the growth rate of the total amount of loans across all accounts for a male client between 1996 and 1997?,Growth rate = (sum of amount_1997 - sum of amount_1996) / (sum of amount_1996) * 100%; Male refers to gender = 'M',"SELECT CAST((SUM(CASE WHEN STRFTIME('%Y', T1.date) = '1997' THEN T1.amount ELSE 0 END) -
+             SUM(CASE WHEN STRFTIME('%Y', T1.date) = '1996' THEN T1.amount ELSE 0 END)) AS REAL) * 100 /
+       SUM(CASE WHEN STRFTIME('%Y', T1.date) = '1996' THEN T1.amount ELSE 0 END)
+FROM loan AS T1
+INNER JOIN account AS T2 ON T1.account_id = T2.account_id
+INNER JOIN disp AS T3 ON T3.account_id = T2.account_id
+INNER JOIN client AS T4 ON T4.client_id = T3.client_id
+WHERE T4.gender = 'M' AND T3.type = 'OWNER';",challenging
+financial,What year was account owner number 130 born?,,"SELECT STRFTIME('%Y', T1.birth_date) FROM client AS T1 INNER JOIN disp AS T3 ON T1.client_id = T3.client_id INNER JOIN account AS T2 ON T3.account_id = T2.account_id WHERE T2.account_id = 130",simple
+debit_card_specializing,"In 2012, who had the least consumption in LAM?",Year 2012 can be presented as Between 201201 And 201212; The first 4 strings of the Date values in the yearmonth table can represent year.,"SELECT T1.CustomerID 
+FROM customers AS T1 
+INNER JOIN yearmonth AS T2 ON T1.CustomerID = T2.CustomerID 
+WHERE T1.Segment = 'LAM' 
+  AND SUBSTR(T2.Date, 1, 4) = '2012' 
+GROUP BY T1.CustomerID 
+ORDER BY SUM(T2.Consumption) ASC, T1.CustomerID ASC 
+LIMIT 1;",moderate
+debit_card_specializing,"Please list the countries of the gas stations with transactions taken place in August, 2012.",June 2013 refers to '201306'; The first 4 strings of the Date values in the yearmonth table can represent year; The 5th and 6th string of the date can refer to month;,"SELECT DISTINCT g.Country
+FROM transactions_1k t
+INNER JOIN gasstations g ON t.GasStationID = g.GasStationID
+WHERE strftime('%Y%m', t.Date) = '201208'
+ORDER BY g.Country;",moderate
+debit_card_specializing,"For the customer who paid 634.8 in 2012/8/25, what was the consumption decrease rate from Year 2012 to 2013?",'2012/8/24' can be represented by '2012-08-24'; Consumption decrease rate = (consumption_2012 - consumption_2013) / consumption_2012,"SELECT CAST(SUM(IIF(SUBSTR(Date, 1, 4) = '2012', Consumption, 0)) - SUM(IIF(SUBSTR(Date, 1, 4) = '2013', Consumption, 0)) AS FLOAT) / SUM(IIF(SUBSTR(Date, 1, 4) = '2012', Consumption, 0)) FROM yearmonth WHERE CustomerID = ( SELECT T1.CustomerID FROM transactions_1k AS T1 INNER JOIN gasstations AS T2 ON T1.GasStationID = T2.GasStationID WHERE T1.Date = '2012-08-25' AND T1.Price = 634.8 )",challenging
+debit_card_specializing,What is the amount spent by customer 38508 at the gas stations? How much had the customer spent in January 2012?,,"SELECT SUM(Price) AS total_spent,
+       SUM(CASE WHEN strftime('%Y%m', Date) = '201201' THEN Price ELSE 0 END) AS jan_2012_spent
+FROM transactions_1k
+WHERE CustomerID = 38508;",moderate

@@ -1,0 +1,18 @@
+# Secrets: real keys live in .env and never get committed
+.env
+
+# Python caches and virtual environments
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Test results get re-collected in the publication run
+langsmith_export/
+test_analysis/
+*.ipynb
+
+# OS and Office noise
+.DS_Store
+~$*
