@@ -12,10 +12,11 @@ from langchain.chat_models import init_chat_model
 
 load_dotenv()
 
-# Both providers speak the OpenAI API, so only the address and key differ.
+# All providers speak the OpenAI API, so only the address and key differ.
 PROVIDERS = {
     "novita": ("https://api.novita.ai/openai", "NOVITA_API_KEY"),
     "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY"),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
 }
 
 # Requested model per role, kept so run logs can record the configuration.
@@ -27,29 +28,34 @@ MODELS = {
 }
 
 
-def make_llm(setting: str):
+def make_llm(setting: str, **extra):
     """Return a temperature-0 chat model for a provider:model string."""
     provider, model = setting.split(":", 1)
     if provider not in PROVIDERS:
         raise ValueError(f"Unknown provider '{provider}' in '{setting}'")
     base_url, key_name = PROVIDERS[provider]
+    if provider == "deepseek":
+        # DeepSeek thinks by default; the plan runs it with thinking off.
+        extra["extra_body"] = {"thinking": {"type": "disabled"}}
     return init_chat_model(
         model=model,
         model_provider="openai",
         base_url=base_url,
         api_key=os.environ[key_name],
         temperature=0,
-        max_retries=3)
+        max_retries=3,
+        **extra)
 
 
 # Supervisor and schema selector: small, cheap routing jobs.
-router_llm = make_llm(MODELS["router"])
+# shortcut: low effort assumes a reasoning model (gpt-oss); drop it for others.
+router_llm = make_llm(MODELS["router"], reasoning_effort="low")
 
 # SQL writer: the model the evaluation compares.
 writer_llm = make_llm(MODELS["writer"])
 
 # SQL validator: kept separate so it never checks its own SQL.
-validator_llm = make_llm(MODELS["validator"])
+validator_llm = make_llm(MODELS["validator"], reasoning_effort="low")
 
 # EDA and dashboard agents (GUI only, not part of the BIRD runs).
 coder_llm = make_llm(MODELS["coder"])

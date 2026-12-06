@@ -1,7 +1,7 @@
 # Action plan: evaluating sqAI on BIRD
 
 Status: plan only, no code written yet. Facts checked on 6 December 2026; sources at the end.
-Revision 3 (models and budget, section 7–8): Novita + DeepSeek replace Gemini + Groq.
+Revision 4 (6 Dec 2026, sections 7–8): Omar's writer lineup on Groq, Novita and DeepSeek.
 Revision 2: PostgreSQL / Mini-Dev route dropped. The evaluation now follows the standard BIRD protocol on the original SQLite files.
 
 ## 1. The protocol in one paragraph
@@ -92,7 +92,7 @@ Plain meanings: **EX** = predicted rows match the gold rows. **VES / R-VES** = E
 | `sqai/sql_agents.py` | Use `database.py` instead of the global Postgres `db` and `call_mcp_tool`. Delete the restricted `eval()` on MCP output (rows now come back as Python tuples). Retry cap becomes one constant `MAX_RETRIES`; remove the double `retry_count` increment on writer exceptions. Bridge-table search uses SQLite foreign keys (works the same through SQLAlchemy). |
 | `sqai/state.py` | Add `db_id` and `evidence`. |
 | `sqai/prompts.py` | `SQL_PROMPT` gets an `{evidence}` slot and says "SQLite dialect". Validator prompt says "SQLite query plan" instead of Postgres EXPLAIN. |
-| `sqai/llm.py` | Models from env vars (`SQAI_SELECTOR_MODEL`, `SQAI_WRITER_MODEL`, format `provider:model`). No hardcoded IDs. |
+| `sqai/llm.py` | Done 6 Dec 2026: one model per role from `.env` (`SQAI_ROUTER_MODEL`, `SQAI_WRITER_MODEL`, `SQAI_VALIDATOR_MODEL`, `SQAI_CODER_MODEL`, format `provider:model`). No hardcoded IDs (section 7). |
 | `sqai/graph.py` | Add `sql_graph`: schema_selector → sql_writer → executor (retry loop) → END. Same nodes; no supervisor, EDA or dashboard. |
 | `evaluation/bird_run.py` | CLI: `python -m evaluation.bird_run --condition full --limit 20`. Runs dev questions through `sql_graph`, writes `predict_dev.json` in the official format (`sql\t----- bird -----\tdb_id`) plus a per-question log. Resumable after a crash. Small thread pool to run several questions at once. |
 | `evaluation/bird_baseline.py` | Zero-shot baseline: one LLM call, same model, full schema, evidence, no selector, validator or retries. |
@@ -132,14 +132,14 @@ The three near-identical `eval_sql_*.py` scripts are replaced by the one CLI. Th
 
 | # | Condition | Writer | Question it answers |
 |---|---|---|---|
-| A | Full sqAI | Model 1 | Headline result |
-| B | Writer alone (zero-shot) | Model 1 | Does the multi-agent pipeline beat one plain call? |
-| E | Full sqAI | Model 2 | Does it hold for another model? |
-| F | Writer alone (zero-shot) | Model 2 | Pipeline gain on model 2 |
+| A | Full sqAI | Each writer in section 7 | Headline result per writer |
+| B | Writer alone (zero-shot) | Each writer | Does the multi-agent pipeline beat one plain call? |
+
+Model 1 below means the primary writer used for tuning and ablations (section 8).
 
 **Ablation subset, ablation table, repeat run and statistics in this section and section 6: approved by Omar on 6 Dec 2026.**
 
-**Ablation subset.** 300 dev questions, stratified by database and difficulty (each database x difficulty group gets its proportional share), seed 42, ids in `data/bird_ablation_set.json`. Expect about 181 simple, 91 moderate and 28 challenging. Why 300: it holds about twice the challenging questions of the 147 SDS, while the extra runs (about $1.10) still leave $1.70 of Novita reserve for a crashed or repeated run (section 8).
+**Ablation subset.** 300 dev questions, stratified by database and difficulty (each database x difficulty group gets its proportional share), seed 42, ids in `data/bird_ablation_set.json`. Expect about 181 simple, 91 moderate and 28 challenging. Why 300: it holds about twice the challenging questions of the 147 SDS; the extra runs cost about $1.10 on the primary writer (section 8).
 
 **Ablation table (model 1, on the 300).** Modelled on MAC-SQL (Wang et al., 2025: full 59.39, without selector 57.28, without refiner 54.76, GPT-4 alone 46.35).
 
@@ -179,72 +179,65 @@ Dropped: the LLM judge for SQL (EX is deterministic and is the community standar
 
 **Error analysis (100 failures).** Take 100 wrong answers from run A, spread across difficulty in proportion, seed 42. Two people label each one independently with one category: gold answer wrong, wrong table or column, wrong join, wrong filter or value, wrong aggregation / grouping / ordering, evidence misread, SQL error or timeout, other. Categories merged from MAC-SQL, CHASE-SQL and GBV-SQL (section 2b). Report Cohen's kappa (agreement beyond chance, 1 = perfect; above 0.6 is usually called substantial), then settle disagreements by discussion and report the final counts. Needs a second annotator who knows SQL.
 
-## 7. Models and provenance (revision 3, 6 Dec 2026)
+## 7. Models and provenance (revision 4, 6 Dec 2026)
 
-Budget: $10 on Novita AI and $10 on the DeepSeek platform. Nothing on Groq or Google, so the Gemini / Groq lineup in revision 2 is dropped.
+Budget: $10 Novita, $10 DeepSeek, and $5–10 Omar is adding to Groq. Nothing on Google. Lineup chosen by Omar on 6 Dec 2026.
 
-| Role | Model | Provider | Why |
-|---|---|---|---|
-| Supervisor (GUI only) + schema selector | `openai/gpt-oss-20b` | Novita | Small routing jobs; a 70B-class model is overkill. Function calling and structured output listed. Fixed in every condition. The pilot checks its table recall against gpt-oss-120b. |
-| SQL validator | `openai/gpt-oss-120b` | Novita | Fixed in every condition, so it is never the same model as the writer. Removes the self-validation bias the marker flagged. |
-| Writer 1 | `meta-llama/llama-3.3-70b-instruct` | Novita | Carried over from the dissertation, and has a published BIRD dev anchor: 54.69 EX zero-shot, 55.67 with self-correction (Beskorovainyi, 2026, full dev, with evidence). |
-| Writer 2 | `deepseek-flash` (served as DeepSeek-V4.1-Flash-1017) | DeepSeek | A current model on a second provider. No published BIRD dev number found, so it is compared only within the paper. |
-| EDA / dashboard (coder) | `openai/gpt-oss-120b` | Novita | GUI only, not used in the BIRD runs (section 10). |
+| Role | Model | Provider | Price in / out per 1M | Tools + structured output |
+|---|---|---|---|---|
+| Supervisor (GUI only), schema selector | `openai/gpt-oss-20b`, reasoning low | Groq | $0.17 / $0.36 | Tool use, JSON schema mode (Groq model page) |
+| SQL validator | `openai/gpt-oss-20b`, reasoning low | Groq | $0.17 / $0.36 | As above |
+| Writer | `zai-org/glm-5.3-flash` | Novita | $0.15 / $0.50 | Both listed. Thinking supported; default not stated |
+| Writer | `qwen/qwen3.8-flash` | Novita | $0.15 / $0.47 | Both listed. Thinking ON by default |
+| Writer | `deepseek-flash` (V4.1-Flash-1017), thinking off | DeepSeek | $0.30 / $1.20 peak, $0.15 / $0.60 off-peak | Tool calls and JSON listed. Thinking ON by default; turned off in `llm.py` |
+| Writer | `openai/gpt-oss-120b` | Groq | $0.33 / $0.71 | Tool use, JSON schema mode |
+| Writer 5 | Open slot | | | |
+| EDA / dashboard (coder) | Not part of BIRD runs | Set in `.env` when the GUI is used | | |
 
-Architecture anchor (not same model): MAC-SQL + GPT-4, 59.39 dev EX (Wang et al., 2025).
+**Same-family warning.** The validator (gpt-oss-20b) checks SQL from the gpt-oss-120b writer. Same family, same training recipe, so the self-validation bias the marker flagged is weakened, not removed, for that writer. Say so in the limitations, or compare the validator's reject rate on the 120b writer against the other three.
 
-**Un-hardcoding (fixes criticism 3).** One model per role, read from `.env` (already loaded by `python-dotenv`):
+**Thinking is not consistent across writers.** DeepSeek runs with thinking off; Qwen3.8 Flash has it on by default; GLM 5.3 Flash's default is unstated; gpt-oss-120b always reasons a little. A reviewer will ask why. Omar has to pick one rule (all off where possible, or all default) before the pilot. Section 8 prices both.
+
+**Published anchors.** None of the four writers has a published BIRD dev number found so far. The comparison is within the paper, plus the architecture anchor MAC-SQL + GPT-4, 59.39 dev EX (Wang et al., 2025).
+
+**Model settings (fixes criticism 3).** One line per role in `.env`, format `provider:model`, providers `novita`, `deepseek`, `groq`:
 
 ```
-SQAI_ROUTER_MODEL=novita:openai/gpt-oss-20b
-SQAI_VALIDATOR_MODEL=novita:openai/gpt-oss-120b
-SQAI_WRITER_MODEL=novita:meta-llama/llama-3.3-70b-instruct
-SQAI_CODER_MODEL=novita:openai/gpt-oss-120b
+SQAI_ROUTER_MODEL=groq:openai/gpt-oss-20b
+SQAI_VALIDATOR_MODEL=groq:openai/gpt-oss-20b
+SQAI_WRITER_MODEL=deepseek:deepseek-flash
+SQAI_CODER_MODEL=groq:openai/gpt-oss-120b
 ```
 
-`llm.py` has one small function, `make_llm(setting)`, which splits `provider:model` and calls `init_chat_model`. Both providers speak the OpenAI API, so each is just a base URL and a key (`NOVITA_API_KEY`, `DEEPSEEK_API_KEY`). Implemented 6 Dec 2026. Temperature 0 everywhere. No model name is written in code. Switching writer for a run is one line in `.env`.
+Writer values: `novita:zai-org/glm-5.3-flash`, `novita:qwen/qwen3.8-flash`, `deepseek:deepseek-flash`, `groq:openai/gpt-oss-120b`. `llm.py` turns each line into a temperature-0 model; all three providers speak the OpenAI API, so each is a base URL and a key (`NOVITA_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`). Router and validator run with reasoning effort low. DeepSeek runs with thinking off. No model name is written in code.
 
-**Provenance.** The BIRD runner writes `manifest.json` per run (git commit, dev hash, the four env strings, temperature, `MAX_RETRIES`) and stores, on every result row, the model name the API actually returned (`response_metadata["model_name"]`) for each call. This matters in practice: DeepSeek silently moved `deepseek-v4-flash` onto V4.1-Flash, so the requested name and the served model can differ.
+**Provenance.** The BIRD runner writes `manifest.json` per run (git commit, dev hash, the four model settings, temperature, `MAX_RETRIES`) and stores, on every result row, the model name the API actually returned (`response_metadata["model_name"]`). DeepSeek has already moved `deepseek-v4-flash` onto V4.1-Flash behind the same name, so this matters.
 
-**Must check in the pilot:** Novita lists function calling for Llama 3.3 70B but not structured output. sqAI's writer uses `method="function_calling"`, so it should work, but if more than about 5% of pilot calls fail to parse, swap writer 1 for `openai/gpt-oss-120b`.
+**Must check in the pilot:** every writer returns parseable tool calls (swap any writer with more than about 5% failures); the 20b selector's table recall.
 
 ## 8. Cost and time (prices checked 6 Dec 2026)
 
-**Prices (per 1M tokens, input / output; revised 6 Dec 2026 for the gpt-oss-20b selector):**
-- Novita `openai/gpt-oss-20b`: $0.04 / $0.15. `openai/gpt-oss-120b`: $0.05 / $0.25. `meta-llama/llama-3.3-70b-instruct`: $0.108 / $0.32 (20% promotional discount; $0.135 / $0.40 without it). From Novita model pages; the page date was not shown, so confirm in the Novita console before the pilot.
-- DeepSeek `deepseek-flash`: $0.30 / $1.20 peak, $0.15 / $0.60 off-peak (cache hits far cheaper). Peak is 01:00–04:00 and 06:00–10:00 UTC, Monday to Friday. Everything else, including weekends, is half price.
+**Sources.** Groq: model page (gpt-oss-20b $0.17 / $0.36) and the 1 Dec 2026 price rise (gpt-oss-120b $0.33 / $0.71, reported by PricingSaaS from Groq's pricing page). Novita: model pages for GLM 5.3 Flash and Qwen3.8 Flash. DeepSeek: official pricing page. Novita pages show no date: confirm in the console.
 
-**Calls per question (from `sql_agents.py`):** selector 1, writer 1, validator 1. One retry adds writer + validator again; assume 40% of questions retry, so 1.4 writer and 1.4 validator calls. Zero-shot is one writer call with the full schema.
+**Calls per question (from `sql_agents.py`):** selector 1, writer 1, validator 1; 40% retry, so 1.4 writer and 1.4 validator calls. Zero-shot is one writer call with the full schema.
 
-**Tokens per call (estimate, prompt sizes from `prompts.py`):** selector 1.5k in / 0.6k out (gpt-oss reasoning included); writer 4k in (0.9k prompt + 2–3k scoped schema + evidence) / 0.4k out; validator 1.5k in / 0.7k out; zero-shot 6k in / 0.4k out.
+**Tokens per call (estimate):** selector 1.5k in / 0.3k out; validator 1.5k in / 0.5k out (reasoning low); writer 4k in / 0.4k out plus reasoning (1.5k with thinking on, 1k for gpt-oss-120b at default effort, 0 with thinking off); zero-shot 6k in.
 
-**Cost per question:** selector $0.00015 (gpt-oss-20b) + validator $0.00035 (gpt-oss-120b) = $0.0005 (Novita). Writer Llama $0.0008. Writer DeepSeek $0.0024 peak, $0.0012 off-peak. Zero-shot Llama $0.0008, zero-shot DeepSeek $0.0023 peak, $0.0012 off-peak.
+**Cost per question.** Groq selector + validator: $0.00097 on every full-pipeline question, whatever the writer. Writers (full / zero-shot): GLM $0.0022 / $0.0018 thinking on, $0.0011 / $0.0011 off; Qwen $0.0021 / $0.0018 on, $0.0011 / $0.0011 off; gpt-oss-120b on Groq $0.0032 / $0.0030; DeepSeek off-peak $0.0012 / $0.0011 (double at peak).
 
-| Step | Questions | Novita | DeepSeek (peak / off-peak) |
-|---|---|---|---|
-| Pilot, both writers | 20 + 20 | $0.05 | $0.05 / $0.03 |
-| Tuning, Llama writer, max 8 rounds | 8 x 200 | $2.08 | n/a |
-| Held-out checkpoints, Llama, max 3 | 3 x 100 | $0.39 | n/a |
-| Confirm frozen prompts on DeepSeek (tune + held-out once) | 300 | $0.15 | $0.72 / $0.36 |
-| A: full sqAI, Llama | 1,534 | $1.99 | n/a |
-| B: zero-shot, Llama | 1,534 | $1.23 | n/a |
-| C: minus selector, Llama (300 subset) | 300 | $0.44 | n/a |
-| D: minus validator, Llama (300 subset) | 300 | $0.23 | n/a |
-| A2: repeat of A, Llama (300 subset) | 300 | $0.39 | n/a |
-| E: full sqAI, DeepSeek | 1,534 | $0.77 | $3.68 / $1.84 |
-| F: zero-shot, DeepSeek | 1,534 | n/a | $3.53 / $1.77 |
-| **Total** | | **$7.72** | **$7.98 / $4.00** |
-| **Left as reserve** | | **$2.28** | **$2.02 / $6.00** |
+**Assumptions in both tables:** each writer gets a 20-question pilot, a full run and a zero-shot run on 1,534. Tuning (8 x 200), held-out (3 x 100) and the ablations (C, D, A2 on the 300) use one primary writer; DeepSeek is costed as primary because its account has the most headroom (Omar to confirm). The per-writer "confirm frozen prompts" step and the fifth writer are not costed.
 
-Ablation costs: C has no selector but the writer reads the full schema (~6k tokens in); D drops the validator and most retries. Rows 1, 3 and 5 of the ablation table cost nothing (section 5).
+| Scenario | Groq | Novita | DeepSeek (off-peak / peak) | Total |
+|---|---|---|---|---|
+| As chosen (Qwen/GLM thinking on, 120b writer on Groq) | **$18.07** | **$12.21** | $6.89 / $13.79 | ~$37 |
+| Thinking off for Qwen/GLM, 120b writer moved to Novita ($0.05 / $0.25) | $8.47 | $8.36 | $6.89 / $13.79 | ~$24 |
+| Available | $5–10 | $10 | $10 | $25–30 |
 
-**Blunt verdict.** It fits on paper, but Novita is the tight account. If real token counts come in 1.3x above this estimate, or the Llama discount ends, Novita runs out. DeepSeek is comfortable only if every DeepSeek run is off-peak.
+**Blunt verdict.** As chosen, it does not fit: Groq is over by about $8 and Novita by about $2. The Groq selector + validator alone cost about $8.45, because Groq more than doubled gpt-oss prices on 1 Dec 2026. The second row fits only if Omar puts the full $10 on Groq, every DeepSeek run is off-peak, and reserves stay around 15%. The fifth writer does not fit in either row.
 
-**What does not fit:** Spider, the dev-1106 repeat, a no-evidence run, self-consistency, and tuning separately on each writer. Prompts are tuned once on the Llama writer and frozen for both writers; state this in the method.
+**Levers, biggest first:** (1) move gpt-oss-120b writer to Novita, same weights at about a sixth of Groq's price (saves ~$7.50 Groq, costs ~$1.55 Novita); (2) thinking off for Qwen and GLM (saves ~$5 Novita, and makes the writers consistent with DeepSeek); (3) move the selector + validator to Novita's gpt-oss-20b at $0.04 / $0.15 (cuts ~$8.45 to ~$2.50); (4) tuning rounds 8 -> 5 (saves ~$0.75 Groq + DeepSeek); (5) drop ablation D. Never cut the full and zero-shot runs: they are the paper.
 
-**Cut order if the pilot shows higher costs:** (1) tuning rounds 8 -> 5 (saves $0.78); (2) repeat run A2 down to 150 questions (saves $0.20); (3) ablation D (saves $0.23); (4) DeepSeek tune confirmation (saves $0.15 + $0.36). Never cut A, B, E or F: they are the paper.
-
-**Spend order:** pilot -> recompute this table from logged tokens -> tuning -> held-out -> freeze -> DeepSeek confirmation -> A, E -> B, F -> C, D, A2. Do not touch the reserve until A, B, E and F are done; it pays for a crashed or repeated run. Run anything on DeepSeek off-peak. Turn LangSmith tracing off for these runs.
+**Spend order:** pilot all writers -> recompute this table from logged tokens -> tuning -> held-out -> freeze -> full runs -> zero-shot runs -> ablations. Keep each account's reserve until the full and zero-shot runs are done. DeepSeek off-peak only (01:00–04:00 and 06:00–10:00 UTC weekdays are peak). LangSmith tracing off.
 
 **Time:** about 10 s per question in sequence, about 4 h per full run; under 1 h with 4–8 parallel workers.
 
@@ -256,7 +249,7 @@ Ablation costs: C has no selector but the writer reads the full schema (~6k toke
 4. `state.py`, `prompts.py`, `sql_agents.py` changes (db_id, evidence, retry fix).
 5. `sql_graph` + `bird_run.py`; pilot on 20 questions.
 6. `bird_baseline.py`, ablation switches (`--no-selector`, `--no-validator`), and `sample_ablation_set.py` run once; commit `data/bird_ablation_set.json`.
-7. Four full runs (A, B, E, F), then C, D and A2 on the 300.
+7. A full and a zero-shot run per writer, then C, D and A2 on the 300 (primary writer).
 8. `bird_score.py`: EX, clustered bootstrap CIs, McNemar + Holm, gained / lost, flip rate, cost.
 9. Hand error analysis of 100 failures, two annotators, kappa.
 10. Optional: repeat condition A on dev-1106 to show the result holds on the cleaned annotations.
