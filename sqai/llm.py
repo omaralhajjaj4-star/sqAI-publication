@@ -12,11 +12,14 @@ from langchain.chat_models import init_chat_model
 
 load_dotenv()
 
-# All providers speak the OpenAI API, so only the address and key differ.
+# All providers speak the OpenAI API: an address, a key, and the
+# provider's own switch that turns thinking off (writers run without it).
 PROVIDERS = {
-    "novita": ("https://api.novita.ai/openai", "NOVITA_API_KEY"),
-    "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY"),
-    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
+    "novita": ("https://api.novita.ai/openai", "NOVITA_API_KEY",
+               {"enable_thinking": False}),
+    "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY",
+                 {"thinking": {"type": "disabled"}}),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", None),
 }
 
 # Requested model per role, kept so run logs can record the configuration.
@@ -33,10 +36,9 @@ def make_llm(setting: str, **extra):
     provider, model = setting.split(":", 1)
     if provider not in PROVIDERS:
         raise ValueError(f"Unknown provider '{provider}' in '{setting}'")
-    base_url, key_name = PROVIDERS[provider]
-    if provider == "deepseek":
-        # DeepSeek thinks by default; the plan runs it with thinking off.
-        extra["extra_body"] = {"thinking": {"type": "disabled"}}
+    base_url, key_name, thinking_off = PROVIDERS[provider]
+    if thinking_off:
+        extra["extra_body"] = thinking_off
     return init_chat_model(
         model=model,
         model_provider="openai",
