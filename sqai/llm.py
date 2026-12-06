@@ -31,6 +31,15 @@ PROVIDERS = {
                                  "allow_fallbacks": False,
                                  "require_parameters": True},
                     "reasoning": {"effort": "low"}}),
+    # Same pin for the Gemma 4 31B writer: DeepInfra's standard fp8
+    # endpoint (not its fp4 "turbo" one), thinking off like the others.
+    "openrouter_writer": ("https://openrouter.ai/api/v1",
+                          "OPENROUTER_API_KEY",
+                          {"provider": {"order": ["deepinfra"],
+                                        "quantizations": ["fp8"],
+                                        "allow_fallbacks": False,
+                                        "require_parameters": True},
+                           "reasoning": {"effort": "none"}}),
 }
 
 # Requested model per role, kept so run logs can record the configuration.
