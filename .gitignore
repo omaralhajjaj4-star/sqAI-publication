@@ -15,8 +15,11 @@ langsmith_export/
 test_analysis/
 *.ipynb
 
-# BIRD dev set (SQLite DBs, ~1.4 GB) is downloaded locally, never committed
-data/bird/
+# Raw data (BIRD dev and train SQLite DBs, zips) stays local, never committed.
+# The two question sets used by the study are the only data files in git.
+data/*
+!data/bird_tune_set.json
+!data/bird_heldout_set.json
 
 # OS and Office noise
 .DS_Store
