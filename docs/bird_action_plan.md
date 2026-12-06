@@ -217,7 +217,7 @@ Writer values: `novita:zai-org/glm-5.3-flash`, `novita:qwen/qwen3.8-flash`, `dee
 
 ## 8. Cost and time (prices checked 6 Dec 2026)
 
-**Sources.** Groq: model page (gpt-oss-20b $0.17 / $0.36) and the 1 Dec 2026 price rise (gpt-oss-120b $0.33 / $0.71, reported by PricingSaaS from Groq's pricing page). Novita: model pages for GLM 5.3 Flash and Qwen3.8 Flash. DeepSeek: official pricing page. Novita pages show no date: confirm in the console.
+**Sources.** Groq: model page (gpt-oss-20b $0.17 / $0.36) and the 1 Dec 2026 price rise (gpt-oss-120b $0.33 / $0.71, reported by PricingSaaS from Groq's pricing page). Novita: model pages for GLM 5.3 Flash, Qwen3.8 Flash and Hy4 Flash. DeepSeek: official pricing page. Novita pages show no date: confirm in the console.
 
 **Calls per question (from `sql_agents.py`):** selector 1, writer 1, validator 1; 40% retry, so 1.4 writer and 1.4 validator calls. Zero-shot is one writer call with the full schema.
 
@@ -225,17 +225,19 @@ Writer values: `novita:zai-org/glm-5.3-flash`, `novita:qwen/qwen3.8-flash`, `dee
 
 **Cost per question.** Groq selector + validator: $0.00097 on every full-pipeline question, whatever the writer. Writers (full / zero-shot): GLM $0.0022 / $0.0018 thinking on, $0.0011 / $0.0011 off; Qwen $0.0021 / $0.0018 on, $0.0011 / $0.0011 off; gpt-oss-120b on Groq $0.0032 / $0.0030; DeepSeek off-peak $0.0012 / $0.0011 (double at peak).
 
-**Assumptions in both tables:** each writer gets a 20-question pilot, a full run and a zero-shot run on 1,534. Tuning (8 x 200), held-out (3 x 100) and the ablations (C, D, A2 on the 300) use one primary writer; DeepSeek is costed as primary because its account has the most headroom (Omar to confirm). The per-writer "confirm frozen prompts" step and the fifth writer are not costed.
+**Assumptions in every row:** each writer gets a 20-question pilot, a full run and a zero-shot run on 1,534. Tuning (8 x 200), held-out (3 x 100) and the ablations (C, D, A2 on the 300) use one primary writer; DeepSeek is costed as primary because its account has the most headroom (Omar to confirm). The per-writer "confirm frozen prompts" step and the fifth writer are not costed.
 
 | Scenario | Groq | Novita | DeepSeek (off-peak / peak) | Total |
 |---|---|---|---|---|
-| As chosen (Qwen/GLM thinking on, 120b writer on Groq) | **$18.07** | **$12.21** | $6.89 / $13.79 | ~$37 |
-| Thinking off for Qwen/GLM, 120b writer moved to Novita ($0.05 / $0.25) | $8.47 | $8.36 | $6.89 / $13.79 | ~$24 |
+| 1. As chosen (Qwen/GLM thinking on, 120b writer default effort) | **$18.07** | **$12.21** | $6.89 / $13.79 | ~$37 |
+| 2. Thinking off for Qwen/GLM, 120b writer at low effort | **$16.22** | $6.81 | $6.89 / $13.79 | ~$30 |
+| 3. As 2, selector + validator moved to a cheap Novita model (e.g. `tencent/hy4-flash`, $0.07 / $0.281, tool support not yet checked) | $7.75 | **$10.52** | $6.89 / $13.79 | ~$25 |
+| 4. As 2, gpt-oss-120b writer dropped | $8.47 | $6.81 | $6.89 / $13.79 | ~$22 |
 | Available | $5–10 | $10 | $10 | $25–30 |
 
-**Blunt verdict.** As chosen, it does not fit: Groq is over by about $8 and Novita by about $2. The Groq selector + validator alone cost about $8.45, because Groq more than doubled gpt-oss prices on 1 Dec 2026. The second row fits only if Omar puts the full $10 on Groq, every DeepSeek run is off-peak, and reserves stay around 15%. The fifth writer does not fit in either row.
+**Blunt verdict.** As chosen, it does not fit: Groq is over by about $8 and Novita by about $2. Groq more than doubled gpt-oss prices on 1 Dec 2026, so Groq can pay for the 20b selector + validator (~$8.47) or the 120b writer (~$7.75), not both. Moving gpt-oss to Novita is not an option: Novita retired gpt-oss-120b on 26 Nov 2026 and does not serve gpt-oss-20b (Novita changelog, checked 6 Dec 2026). Only scenario 4 fits with a reserve; scenario 3 needs about $2 more on Novita. The fifth writer fits in none of them.
 
-**Levers, biggest first:** (1) move gpt-oss-120b writer to Novita, same weights at about a sixth of Groq's price (saves ~$7.50 Groq, costs ~$1.55 Novita); (2) thinking off for Qwen and GLM (saves ~$5 Novita, and makes the writers consistent with DeepSeek); (3) move the selector + validator to Novita's gpt-oss-20b at $0.04 / $0.15 (cuts ~$8.45 to ~$2.50); (4) tuning rounds 8 -> 5 (saves ~$0.75 Groq + DeepSeek); (5) drop ablation D. Never cut the full and zero-shot runs: they are the paper.
+**Other levers:** tuning rounds 8 -> 5 (saves ~$0.75 split across Groq and DeepSeek); drop ablation D. Never cut the full and zero-shot runs: they are the paper.
 
 **Spend order:** pilot all writers -> recompute this table from logged tokens -> tuning -> held-out -> freeze -> full runs -> zero-shot runs -> ablations. Keep each account's reserve until the full and zero-shot runs are done. DeepSeek off-peak only (01:00–04:00 and 06:00–10:00 UTC weekdays are peak). LangSmith tracing off.
 
