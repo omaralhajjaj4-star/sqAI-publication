@@ -1,150 +1,152 @@
-# Action plan: wiring sqAI to BIRD
+# Action plan: evaluating sqAI on BIRD
 
 Status: plan only, no code written yet. Facts checked on 6 December 2026; sources at the end.
+Revision 2: PostgreSQL / Mini-Dev route dropped. The evaluation now follows the standard BIRD protocol on the original SQLite files.
 
-## 1. The verdict in one paragraph
+## 1. The protocol in one paragraph
 
-Do not run the full BIRD dev set (1,534 questions, SQLite only). Run **BIRD Mini-Dev, PostgreSQL version, all 500 questions**, with the evidence field, scored by the **official BIRD EX script**. It is the BIRD team's own curated dev subset, it ships official PostgreSQL gold SQL and published PostgreSQL baselines, and it fits sqAI's existing Postgres + MCP design with almost no rework. 500 is 25 times the dissertation's n=20, which kills criticism 2. Add one zero-shot baseline with the same model so the paper can show what the multi-agent pipeline actually adds.
+Run sqAI on the **full BIRD dev set (1,534 questions, 11 SQLite databases)**, **with the oracle evidence** in the prompt, and score it with the **official BIRD `evaluation.py` (execution accuracy, EX)** at the official 30 s timeout. This is the setup used by the BIRD authors (Li et al., 2023) and by the multi-agent systems sqAI will be compared against, such as MAC-SQL (Wang et al., 2025), and by recent replication work (Beskorovainyi, 2026). The BIRD test set is hidden and only scored through submission, so dev is the standard split for papers.
 
-## 2. Why "BIRD is a lot" is less of a problem than it looks
+## 2. Why dev, and why not the other splits
 
-| Option | Size | Dialect | Verdict |
-|---|---|---|---|
-| BIRD train | 9,428 pairs, 95 DBs, 33.4 GB | SQLite | For fine-tuning only. Not needed. |
-| BIRD dev (or cleaned dev-1106) | 1,534 pairs, 11 DBs | SQLite | Would mean porting the executor off Postgres MCP. 3x the cost. |
-| BIRD test | hidden | n/a | Submission only. Not possible for a pipeline on paid APIs. |
-| **Mini-Dev** | **500 pairs, 11 DBs** | **SQLite, MySQL, PostgreSQL** | **Use this.** |
+| Split | Size | Verdict |
+|---|---|---|
+| Train | 9,428 pairs, most of the 95 DBs | Only for fine-tuning. sqAI does no training, so it is not needed. |
+| **Dev** | **1,534 pairs, 11 DBs** | **Use this.** The split published papers report. |
+| Dev-1106 (cleaned, Nov 2025) | dev with refined questions, evidence and SQL | Newer and cleaner, but almost none of the comparison papers use it. Optional second run (see section 9). |
+| Mini-Dev | 500 pairs | A subset. Not what comparable papers report. Dropped. |
+| Test | hidden | Submission only. Out of scope. |
 
-Mini-Dev is drawn from the dev set, so the 95 training databases never need downloading. Split: 30% simple, 50% moderate, 20% challenging (about 150 / 250 / 100). Every row has `question_id`, `db_id`, `question`, `evidence`, `SQL`, `difficulty`.
+"BIRD is a lot" only applies to train (33.4 GB with all 95 databases). The dev package is 11 databases; train never has to be downloaded.
 
-**What a reviewer will accept:** "The official BIRD Mini-Dev PostgreSQL split (n=500) was used because the system executes through a PostgreSQL MCP server, and Mini-Dev is the only BIRD split with official PostgreSQL gold SQL." Honest limitation to state: results compare against Mini-Dev baselines, not the main BIRD leaderboard (which is SQLite dev/test).
+**Version to pin:** the current dev package from the BIRD site (`dev_20240627`, the one used by Beskorovainyi, 2026). Record the file hash in the run manifest.
 
-## 3. Things that will bite if ignored
+## 3. What changes in sqAI (SQLite instead of Postgres MCP)
 
-1. **Mini-Dev was updated on 28 October 2026** (corrected annotations, some instances replaced, all three dialects). The baseline table in the GitHub README may predate this. Pin the exact Hugging Face revision used and record it. Our own zero-shot baseline (section 6) is run on the same version, so the comparison holds regardless.
-2. **Annotation errors are real.** Jin et al. (2026, PVLDB 19(5)) found a 52.8% annotation error rate in Mini-Dev and leaderboard rank shifts of up to 9 places after correction. Cite it as a limitation; it also explains why EX ceilings sit well below 100%.
-3. **Two of three dissertation models are dead or dying.** Groq shut down `llama-3.3-70b-versatile` on 16 Aug 2026 and `qwen/qwen3.6-27b` (current `llm_3`) on 14 Sep 2026. GLM-4.5-Flash retirement is reported by a third-party catalogue (unconfirmed with Z.ai). The model lineup has to change anyway; see section 8.
-4. **The official PostgreSQL scorer puts all 11 databases into one Postgres database** (`dbname=bird`) and has hardcoded credentials in `evaluation_utils.py`. One local edit to read `DATABASE_URL` is needed; say so in the paper.
-5. **Mixed-case table names** (e.g. `"Player_Attributes"`, `"Patient"`) need double quotes in Postgres. The writer prompt must say this or many queries fail on syntax alone.
-
-## 4. Database loading (one-off, about 30 minutes)
-
-1. Download the Mini-Dev package (Hugging Face `birdsql/bird_mini_dev`, or the Google Drive / OSS zip linked from the GitHub repo).
-2. `createdb bird` then `psql -U postgres -d bird -f MINIDEV_postgresql/BIRD_dev.sql`.
-3. Point `DATABASE_URL` in `.env` at `bird`. The MCP server already reads it, so nothing else changes.
-4. Build `data/bird/table_map.json`: `{db_id: [table names]}`, read once from the SQLite files' `sqlite_master` in `dev_databases/`. Check the total table count in Postgres equals the sum of the map (catches name clashes).
-5. Keep the downloaded data out of git (add `data/bird/raw/` to `.gitignore`); licence is CC BY-SA 4.0, so cite and do not redistribute.
-
-**Concept, plainly:** a database is a filing cabinet, a table is a drawer. BIRD gives 11 cabinets; the Postgres version tips all 11 into one big cabinet. So "switching database" per question becomes "only show the agent the drawers that came from that question's cabinet".
-
-## 5. Code changes (small, one concern per file)
+**Concept, plainly:** a SQLite database is a single file. BIRD gives one file per database (`dev_databases/<db_id>/<db_id>.sqlite`). So "switching database per question" just means opening a different file. No server, no MCP, nothing to install.
 
 | File | Change |
 |---|---|
-| `sqai/state.py` | Add `db_id: str | None` and `evidence: str | None`. |
-| `sqai/sql_agents.py` | Selector lists only `table_map[db_id]` instead of every table; bridge-table search limited to the same list. Writer gets the evidence as a hint. Retry cap becomes one constant `MAX_RETRIES`. Remove the double `retry_count` increment on writer exceptions. |
-| `sqai/prompts.py` | Add an `{evidence}` slot and a "quote mixed-case identifiers" rule to `SQL_PROMPT`. |
-| `sqai/llm.py` | Models read from env vars (e.g. `SQAI_SELECTOR_MODEL=groq:openai/gpt-oss-20b`, `SQAI_WRITER_MODEL=google_genai:gemini-3.5-flash-lite`) via `init_chat_model("provider:model")`. No hardcoded IDs. |
-| `sqai/graph.py` | Add a second compiled graph, `sql_graph`: schema_selector → sql_writer → executor (retry loop) → END. Same nodes, no supervisor, no EDA, no dashboard. |
-| `evaluation/bird_load.py` | Load the pinned Mini-Dev PostgreSQL JSON. |
-| `evaluation/bird_run.py` | CLI: `python -m evaluation.bird_run --writer-model ... --limit 20`. Runs each question through `sql_graph`, writes predictions in the official format and a per-question log. Resumable (skips `question_id`s already logged), so a crash at question 340 does not cost the first 339. |
-| `evaluation/bird_baseline.py` | Zero-shot baseline: one LLM call, same model, same scoped schema, no selector, no validator, no retries. |
-| `evaluation/bird_score.py` | Calls the official `evaluation_ex.py` and `evaluation_f1.py` with `--sql_dialect PostgreSQL`, then adds confidence intervals and McNemar tests. |
+| `sqai/database.py` (new) | Three small functions: `get_db(db_id)` returns a cached LangChain `SQLDatabase` for that file; `explain(sql, db_id)` runs `EXPLAIN QUERY PLAN`; `run_query(sql, db_id)` runs the query on a **read-only** connection (`file:...?mode=ro`) with a 30 s timeout. Replaces every MCP call. |
+| `sqai/sql_agents.py` | Use `database.py` instead of the global Postgres `db` and `call_mcp_tool`. Delete the restricted `eval()` on MCP output (rows now come back as Python tuples). Retry cap becomes one constant `MAX_RETRIES`; remove the double `retry_count` increment on writer exceptions. Bridge-table search uses SQLite foreign keys (works the same through SQLAlchemy). |
+| `sqai/state.py` | Add `db_id` and `evidence`. |
+| `sqai/prompts.py` | `SQL_PROMPT` gets an `{evidence}` slot and says "SQLite dialect". Validator prompt says "SQLite query plan" instead of Postgres EXPLAIN. |
+| `sqai/llm.py` | Models from env vars (`SQAI_SELECTOR_MODEL`, `SQAI_WRITER_MODEL`, format `provider:model`). No hardcoded IDs. |
+| `sqai/graph.py` | Add `sql_graph`: schema_selector → sql_writer → executor (retry loop) → END. Same nodes; no supervisor, EDA or dashboard. |
+| `evaluation/bird_run.py` | CLI: `python -m evaluation.bird_run --condition full --limit 20`. Runs dev questions through `sql_graph`, writes `predict_dev.json` in the official format (`sql\t----- bird -----\tdb_id`) plus a per-question log. Resumable after a crash. Small thread pool to run several questions at once. |
+| `evaluation/bird_baseline.py` | Zero-shot baseline: one LLM call, same model, full schema, evidence, no selector, validator or retries. |
+| `evaluation/bird_score.py` | Calls the official `evaluation.py` unchanged, then adds confidence intervals, McNemar tests and the diagnostics in section 6. |
+| `evaluation/official/` | Copy of BIRD's `evaluation.py`, untouched, with its source URL and licence noted. |
 
-The old `eval_sql_*.py` scripts (three near-identical copies) get replaced by the single CLI. That alone fixes criticism 3.
+The three near-identical `eval_sql_*.py` scripts are replaced by the one CLI. The Streamlit GUI keeps working by pointing it at any `.sqlite` file.
 
-**Why skip the supervisor:** BIRD questions are always SQL questions. If the supervisor asks for clarification, the run produces no SQL and scores 0 for a reason unrelated to SQL quality. Say this in the method section.
+**Why skip the supervisor in evaluation:** every BIRD question is a SQL question. If the supervisor asks a clarifying question, no SQL comes out and the item scores 0 for a reason that has nothing to do with SQL quality. State this in the method section.
 
-## 6. Experimental conditions
+**Why the paper loses nothing by dropping MCP:** MCP was only a transport for EXPLAIN and execution. The validation idea (plan check + LLM verdict) stays; only the plumbing changes.
 
-Keep it to what answers a clear question.
+## 4. Protocol details reviewers check
 
-| # | Condition | Question it answers |
-|---|---|---|
-| A | sqAI pipeline, writer model 1 | How well does sqAI do on BIRD? |
-| B | sqAI pipeline, writer model 2 | Does the result hold across models? |
-| C | Zero-shot, writer model 1 | Does the multi-agent pipeline beat one plain call? |
-| D | Zero-shot, writer model 2 | Same, second model. |
+- **Evidence:** included, as in the standard "with knowledge" setting. Optional: one run without evidence for the one-model ablation, since the BIRD paper reports both.
+- **Temperature 0, one sample per question** (no self-consistency). Say so; the BIRD leaderboard groups systems by number of candidates.
+- **Official scorer untouched.** EX = 1 if the set of predicted rows equals the set of gold rows (row order and duplicates ignored), 0 on error or timeout.
+- **Timeout:** 30 s, the default in the official script.
+- **Gold sanity check first:** score the gold SQL against itself. A few dev gold queries are known to fail (Beskorovainyi, 2026, reports five); report how many and leave them counted as wrong, the same as everyone else.
+- **Read-only databases:** writes are blocked twice (regex guard and `mode=ro`).
+- **Annotation noise:** Jin et al. (2026) show BIRD dev has substantial annotation errors that shift rankings by up to 9 places. Cite as a limitation of the benchmark, not of sqAI.
 
-All with evidence, temperature 0, same selector model. Optional E: sqAI without evidence (one model), since evidence is a known large effect in BIRD. Do not add more.
+## 5. Experimental conditions
 
-## 7. Metrics
+Modelled on MAC-SQL's ablation (Wang et al., 2025: full system 59.39 EX, without selector 57.28, without refiner 54.76, GPT-4 alone 46.35), so the numbers sit side by side.
+
+| # | Condition | Writer | Question it answers |
+|---|---|---|---|
+| A | Full sqAI | Model 1 | Headline result |
+| B | Zero-shot | Model 1 | Does the multi-agent pipeline beat one plain call? |
+| C | sqAI without schema selector | Model 1 | What does schema selection add? |
+| D | sqAI without validator / retries | Model 1 | What does validation and self-correction add? |
+| E | Full sqAI | Model 2 | Does it hold for another model? |
+| F | Zero-shot | Model 2 | Pipeline gain on model 2 |
+
+Six runs of 1,534 questions. Nothing else. A no-evidence run is optional.
+
+## 6. Metrics
 
 | Metric | Source | Replaces |
 |---|---|---|
-| **EX** (execution accuracy: predicted and gold result sets equal, row order ignored) | Official `evaluation_ex.py` | Old "ran without error" metric, which inflated scores |
-| **Soft-F1** (partial credit on result tables) | Official `evaluation_f1.py` | LLM semantic judge |
-| EX by difficulty | Official script output | Old n=7/6/7 sub-splits |
-| Retry rate and recovery rate (wrong on attempt 1, right after retry) | Our per-question log | Same idea as before, now on 500 |
-| Schema-selector recall (gold tables ⊆ selected tables, via `sqlglot`) | Our log + gold SQL | New, cheap, shows where errors start |
-| Unanswerable/no-SQL rate | Our log | n/a |
+| **EX overall and by difficulty** (simple / moderate / challenging) | Official `evaluation.py` | "Ran without error" metric |
+| Retry rate and recovery rate | Per-question log | Same idea as dissertation, now on 1,534 |
+| Schema-selector recall (all gold tables were selected), via `sqlglot` | Log + gold SQL | New; shows where errors start |
+| No-SQL / unanswerable rate | Log | n/a |
+| Tokens and API cost per question | Log | New; reviewers ask for it with multi-agent systems |
 
-Drop R-VES (BIRD itself calls it beta, and laptop timings are noisy). Drop the LLM judge for SQL; EX is the community standard and removes the single-judge criticism. Answer quality (EDA) is out of scope for BIRD.
+Dropped: the LLM judge for SQL (EX is deterministic and is the community standard, which also removes the single-judge criticism). VES/R-VES is reported only if wanted; it is timing-based and noisy on a laptop.
 
-**Statistics, plainly:** report EX with a 95% Wilson confidence interval (the range the true accuracy probably sits in; with n=500 it is about ±4 points). Compare two conditions on the same questions with McNemar's test, which only looks at questions where one system was right and the other wrong. Both are a few lines with `statsmodels`.
+**Statistics, plainly:** report EX with a 95% Wilson confidence interval (with n=1,534 the range is about ±2.5 points). To compare two conditions on the same questions, use McNemar's test, which only counts questions where one condition was right and the other wrong. Both come from `statsmodels` in a few lines.
 
-## 8. Models and provenance
+## 7. Models and provenance
 
-Recommended lineup (writer role; selector fixed to one cheap model across all runs):
+Groq has shut down `llama-3.3-70b-versatile` (16 Aug 2026) and `qwen/qwen3.6-27b` (14 Sep 2026, the current `llm_3`). A third-party catalogue reports that GLM-4.5-Flash is being retired (not confirmed with Z.ai). So the dissertation lineup cannot be reused.
 
-1. `gemini-3.5-flash-lite` (Google) – carried over from the dissertation.
-2. `openai/gpt-oss-120b` (Groq) – Groq's own named replacement for Llama 3.3 70B; open weights, so reproducible.
+Recommended:
+1. **Model 1: `gemini-3.5-flash-lite`**, carried over from the dissertation.
+2. **Model 2: an open-weights model** (e.g. `openai/gpt-oss-120b` on Groq, Groq's named replacement for Llama 3.3 70B). Open weights let others reproduce it.
+3. **Selector:** one cheap model, fixed across all conditions.
 
-A third writer is optional. Two writers x (pipeline + zero-shot) is already a clean 2x2 design.
+**Provenance (fixes criticism 3):** each run writes `results/bird/<run_id>/manifest.json` with the git commit, dev package hash, model strings, the model name each API actually returned (`response_metadata["model_name"]`), temperature, `MAX_RETRIES`, and start and end time. The per-question log records the returned model name on every call.
 
-**Provenance (fixes criticism 3):** each run writes `results/bird/<run_id>/manifest.json` holding: git commit hash, Mini-Dev revision, selector and writer model strings from env, the model name the API actually returned (`response_metadata["model_name"]`), temperature, `MAX_RETRIES`, start/end time. The per-question log stores the returned model name on every call, so a silent provider switch is visible.
+## 8. Cost and time (rough, from checked prices)
 
-## 9. Cost and time estimate (rough, checked prices)
+Per question: about 10k input and 1k output tokens for full sqAI (BIRD schemas are large), about a third of that for zero-shot.
 
-Per question: selector about 1k input tokens, writer about 4–5k (prompt + BIRD schema with sample rows + evidence), validator about 2k, plus about 40% more for retries. Call it **about 10k input and 0.5–1k output tokens per question**, so about 5M input / 0.5M output per 500-question run.
+- One full sqAI run: about 15M input / 1.5M output tokens. On Gemini 3.5 Flash Lite ($0.30 in / $2.50 out per 1M) that is **about $8–9**; batch pricing halves it.
+- Six runs: **roughly $40–60 in total**, depending on Model 2's price.
+- Groq's free tier caps `gpt-oss-20b` at 200K tokens a day, which cannot handle a 1,534-question run. Use paid tiers.
+- Time: about 10 s per question in sequence, so about 4 h per run; with 4 to 8 parallel workers, under 1 h per run.
 
-- Gemini 3.5 Flash Lite paid: $0.30 in / $2.50 out per 1M, so about **$3 per run** (batch half that). Free tier exists but daily caps would stretch a run over days.
-- Groq free tier for `gpt-oss-20b` is 200K tokens/day. The selector alone needs about 500K per run, so the free tier means **2–3 days per run**. Pay for the Groq Developer tier for the runs; cost is cents to a few dollars per run (confirm in the Groq console).
-- Zero-shot runs cost about a third of a pipeline run.
-- **Total for conditions A–D: roughly $10–20 and 1–2 days of wall-clock time on paid tiers.**
+Always pilot first with `--limit 20`.
 
-Pilot first: `--limit 20` on one model to check formats, quoting and the scorer, before spending on 500.
+## 9. Order of work
 
-## 10. Order of work
+1. Download BIRD dev, pin the hash, copy in the official `evaluation.py`, and run gold against gold.
+2. `llm.py` env config + manifest.
+3. `database.py` and the executor swap (SQLite, read-only, timeout).
+4. `state.py`, `prompts.py`, `sql_agents.py` changes (db_id, evidence, retry fix).
+5. `sql_graph` + `bird_run.py`; pilot on 20 questions.
+6. `bird_baseline.py` and ablation switches (`--no-selector`, `--no-validator`).
+7. Six full runs.
+8. `bird_score.py`: EX, CIs, McNemar, diagnostics, cost.
+9. Optional: repeat condition A on dev-1106 to show the result holds on the cleaned annotations.
+10. Write-up.
 
-1. Load Mini-Dev into Postgres; build `table_map.json`; run the official scorer on the **gold SQL against itself** (must give 100% EX, proves the setup).
-2. `llm.py` to env-based config + manifest writing.
-3. `state.py`, `sql_agents.py`, `prompts.py` changes (db_id filter, evidence, quoting, retry cap fix).
-4. `sql_graph` in `graph.py`.
-5. `bird_run.py` + pilot on 20 questions.
-6. `bird_baseline.py`.
-7. Full runs A–D (optional E).
-8. `bird_score.py`: EX, Soft-F1, CIs, McNemar, selector recall.
-9. Paper write-up.
+## 10. Out of scope for the BIRD evaluation
 
-## 11. What stays out of the BIRD evaluation
+- **Supervisor and clarification:** bypassed (section 3).
+- **EDA agent:** BIRD scores SQL results only. The SQL-to-answer gap is future work.
+- **Dashboard agent and visualisation evaluation:** not BIRD-scorable. Cut from this paper, or keep a short qualitative section clearly marked as not BIRD.
 
-- **Supervisor / clarification:** bypassed (section 5).
-- **EDA agent:** BIRD scores SQL results only. The SQL-to-answer gap from the dissertation is a separate question; mention as future work or drop from this paper.
-- **Dashboard agent and the visualisation eval:** out. Either cut from the paper or keep as a short qualitative section clearly marked as not BIRD.
-- **Streamlit GUI:** untouched, still works for demos.
-
-## 12. Marker criticisms, mapped
+## 11. Marker criticisms, mapped
 
 | Criticism / flaw | Fixed by |
 |---|---|
-| Synthetic schema, no comparison to BIRD | Real Mini-Dev PostgreSQL, official scorer, own zero-shot baseline on same version |
-| n=20 | n=500, CIs, McNemar |
-| Hardcoded models, no provenance | Env/CLI config, manifest, returned model name logged per call |
+| Synthetic schema, no comparison with BIRD | Original BIRD dev SQLite files, official scorer, standard protocol |
+| n=20 | n=1,534, CIs, McNemar |
+| Hardcoded models, no provenance | Env/CLI config, manifest, returned model name logged |
 | EX = "ran without error" | Official BIRD EX (result-set match) |
-| Retry cap mismatch, double increment | `MAX_RETRIES` constant, reported in the paper; bug removed |
-| Single LLM judge | Removed for SQL; deterministic EX and Soft-F1 instead |
-| Self-validation bias | Measured, not hidden: pipeline (with validator) vs zero-shot (without) |
+| Retry cap mismatch, double increment | `MAX_RETRIES` constant, reported; bug removed |
+| Single LLM judge | Removed for SQL; deterministic EX |
+| Self-validation bias | Measured by condition D (no validator) |
+| Restricted `eval()` on MCP output | Gone with MCP |
 | EDA/dashboard not BIRD-scorable | Explicitly out of scope |
 
 ## Sources
 
-- BIRD Mini-Dev repo and README (sizes, dialects, 2026-10-28 update, evaluation scripts): https://github.com/bird-bench/mini_dev
-- Official scorer code: `evaluation/evaluation_ex.py`, `evaluation/evaluation_utils.py` in the same repo
-- Hugging Face dataset (fields, splits): https://huggingface.co/datasets/birdsql/bird_mini_dev
-- BIRD site (dataset stats, dev-1106, news): https://bird-bench.github.io
-- Jin, T., Choi, Y., Zhu, Y. and Kang, D. (2026) 'Pervasive annotation errors break text-to-SQL benchmarks and leaderboards', *Proceedings of the VLDB Endowment*, 19(5), pp. 931–944: https://experts.illinois.edu/en/publications/pervasive-annotation-errors-break-text-to-sql-benchmarks-and-lead/
+- Li, J. et al. (2023) 'Can LLM already serve as a database interface? A BIg bench for large-scale database grounded text-to-SQLs', *NeurIPS 2023*. https://arxiv.org/abs/2305.03111
+- Official BIRD code and evaluation script: https://github.com/AlibabaResearch/DAMO-ConvAI/tree/main/bird (`llm/src/evaluation.py`, `llm/run/run_evaluation.sh`)
+- BIRD site (dataset stats, dev-1106 note, leaderboard): https://bird-bench.github.io
+- BIRD dev-1106 dataset card: https://huggingface.co/datasets/birdsql/bird_sql_dev_20251106
+- Wang, B. et al. (2025) 'MAC-SQL: A multi-agent collaborative framework for text-to-SQL', *COLING 2025*. https://aclanthology.org/2025.coling-main.36
+- Beskorovainyi, V. (2026) 'How far do on-premises open LLMs get on text-to-SQL? A cross-family size and technique frontier on BIRD', arXiv:2606.29733. https://arxiv.org/abs/2606.29733
+- Jin, T., Choi, Y., Zhu, Y. and Kang, D. (2026) 'Pervasive annotation errors break text-to-SQL benchmarks and leaderboards', *Proceedings of the VLDB Endowment*, 19(5), pp. 931–944.
 - Groq deprecations: https://console.groq.com/docs/deprecations
 - Groq rate limits: https://console.groq.com/docs/rate-limits
 - Gemini API pricing: https://aistudio.google.com/docs/pricing
-- GLM-4.5-Flash retirement (third-party, unconfirmed): https://freellm.net/models/z-ai-zhipu-ai/glm-4-5-flash-retirement-announced
