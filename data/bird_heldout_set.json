@@ -1,0 +1,602 @@
+[
+  {
+    "train_index": 730,
+    "db_id": "movie",
+    "level": 2,
+    "question": "Please list the names of the characters in the movie Look Who's Talking."
+  },
+  {
+    "train_index": 735,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Please list the names of the movies starring Tom Cruise."
+  },
+  {
+    "train_index": 738,
+    "db_id": "movie",
+    "level": 3,
+    "question": "What is the name of the character played by Tom Cruise in the movie Born on the Fourth of July?"
+  },
+  {
+    "train_index": 739,
+    "db_id": "movie",
+    "level": 2,
+    "question": "Please list the names of all the characters played by Tom Cruise."
+  },
+  {
+    "train_index": 746,
+    "db_id": "movie",
+    "level": 2,
+    "question": "Give the name of the No.1 character in the credit list from the highest rating thriller movie."
+  },
+  {
+    "train_index": 747,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Who was the actor that played in the movie \"Batman\" with the longest screentime?"
+  },
+  {
+    "train_index": 751,
+    "db_id": "movie",
+    "level": 2,
+    "question": "Show the birth city of the actor who played \"Gabriel Martin\"."
+  },
+  {
+    "train_index": 754,
+    "db_id": "movie",
+    "level": 2,
+    "question": "Show the No.3 character name in the credit list of the movie \"G.I. Joe: The Rise of Cobra\"."
+  },
+  {
+    "train_index": 757,
+    "db_id": "movie",
+    "level": 3,
+    "question": "What is the percentage of the USA actors that showed up in the credit list of movie \"Mrs. Doubtfire\"?"
+  },
+  {
+    "train_index": 763,
+    "db_id": "movie",
+    "level": 3,
+    "question": "In romantic movies, how many of them starred by John Travolta?"
+  },
+  {
+    "train_index": 768,
+    "db_id": "movie",
+    "level": 3,
+    "question": "What is the MPAA rating and title of the movie starred by Leonardo DiCaprio with highest budget?"
+  },
+  {
+    "train_index": 771,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Find the actor's name that played as Don Altobello in a drama movie that has a gross of 136766062."
+  },
+  {
+    "train_index": 1671,
+    "db_id": "restaurant",
+    "level": 3,
+    "question": "What types of food are served at the 4 top-reviewed restaurants?"
+  },
+  {
+    "train_index": 1674,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "What counties are not in the Bay Area Region?"
+  },
+  {
+    "train_index": 1682,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "Indicate street and number of the Adelitas Taqueria Restaurants."
+  },
+  {
+    "train_index": 1688,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "Identify all restaurants in Contra Costa County by id."
+  },
+  {
+    "train_index": 1691,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "On which streets in the city of San Francisco are there restaurants with a review of 1.7?"
+  },
+  {
+    "train_index": 1697,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "Calculate the average rating of reviews for restaurants in Santa Cruz County."
+  },
+  {
+    "train_index": 1700,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "Please list all of the restaurants that serve European food."
+  },
+  {
+    "train_index": 1703,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "Please list any five cities that have an unidentified county and region."
+  },
+  {
+    "train_index": 1712,
+    "db_id": "restaurant",
+    "level": 3,
+    "question": "Please name any three restaurants that have an unidentified region."
+  },
+  {
+    "train_index": 1715,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What is the county and region of Plearn-Thai Cuisine restaurant?"
+  },
+  {
+    "train_index": 1723,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "Which chicken restaurant has the highest review?"
+  },
+  {
+    "train_index": 1729,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What are the regions with Greek restaurants?"
+  },
+  {
+    "train_index": 1742,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "How many cities are located in the Bay Area?"
+  },
+  {
+    "train_index": 1751,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "List down the cities with unknown country."
+  },
+  {
+    "train_index": 1754,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "Among the restaurants on street number below 1000, how many of them are in Railroad St.?"
+  },
+  {
+    "train_index": 1760,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "List the review and label of the restaurants in Mission Blvd., Hayward."
+  },
+  {
+    "train_index": 1777,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "How many Indian restaurants are there in the Los Angeles area?"
+  },
+  {
+    "train_index": 1782,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "How many types of restaurants are there in the Yosemite and Mono Lake area?"
+  },
+  {
+    "train_index": 1820,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "Who is the oldest player?"
+  },
+  {
+    "train_index": 1825,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "How many matches were played in Season 7?"
+  },
+  {
+    "train_index": 1829,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "How many Orange Cap awards were won by CH Gayle?"
+  },
+  {
+    "train_index": 1835,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "When did Chennai Super Kings play its first match?"
+  },
+  {
+    "train_index": 1847,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "What is the total number of won matches of the team named \"Pune Warriors\"?"
+  },
+  {
+    "train_index": 1859,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "List the players' names who were born in 1971."
+  },
+  {
+    "train_index": 1870,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Who was the captain of the winning team in the match held on 1st June 2008?"
+  },
+  {
+    "train_index": 1886,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "List down all of the winning teams' IDs that played in St George's Park."
+  },
+  {
+    "train_index": 1929,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "How many players were born before 10/16/1975, and have a bowling skill of less than 3?"
+  },
+  {
+    "train_index": 1936,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Where was the ID 336005 match held? Please give me the venue and the city."
+  },
+  {
+    "train_index": 1961,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "Which country is the youngest player from?"
+  },
+  {
+    "train_index": 1965,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "How many overs were there in each innings of match ID \"336011\"?"
+  },
+  {
+    "train_index": 1977,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Which bowling skills did the players from Zimbabwea have?"
+  },
+  {
+    "train_index": 1998,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "Among the matches in 2013, what is the percentage of winning of the team \"Mumbai Indians\"?"
+  },
+  {
+    "train_index": 2000,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "How many players have the bowling skill greater than 2?"
+  },
+  {
+    "train_index": 2023,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Who is the youngest player and which city did he/she come from?"
+  },
+  {
+    "train_index": 2037,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "What is the total number of players born between 1970 to 1975?"
+  },
+  {
+    "train_index": 2039,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "In the match ID 419135, who won by runs?"
+  },
+  {
+    "train_index": 2040,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "Among the matches held in St. George's Park, give the match ID of the match with the highest winning margin points."
+  },
+  {
+    "train_index": 2742,
+    "db_id": "european_football_1",
+    "level": 1,
+    "question": "Of all the teams that played as a team away against Caen in the 2010 season, which one has the highest winning percentage?"
+  },
+  {
+    "train_index": 2746,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "What is the name of all the teams that played in the EFL League One division?"
+  },
+  {
+    "train_index": 2755,
+    "db_id": "european_football_1",
+    "level": 1,
+    "question": "Which division had the most draft matches in the 2008 season?"
+  },
+  {
+    "train_index": 2758,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many matches were played in the Scottish Premiership division from 2006 to 2008?"
+  },
+  {
+    "train_index": 2761,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Please provide the names of any three away teams that competed in the Italian divisions."
+  },
+  {
+    "train_index": 2764,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "In how many matches in the Seria A division did both teams have equal goals?"
+  },
+  {
+    "train_index": 2772,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many draw games happened on 2018/8/7 for National League?"
+  },
+  {
+    "train_index": 2776,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Give the full name of the divison that had the most 0-0 games."
+  },
+  {
+    "train_index": 2777,
+    "db_id": "european_football_1",
+    "level": 3,
+    "question": "How many Scottish League One games took place on the day that \"Pro Vercelli\" and \"Pescara\"had a 5-2 game?"
+  },
+  {
+    "train_index": 2781,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "What's the home win ratio of the Bundesliga division in 2021?"
+  },
+  {
+    "train_index": 2784,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Which team was the home team in the match of the Bundesliga division on 2020/10/2?"
+  },
+  {
+    "train_index": 2788,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many matches of the Bundesliga division ended with an away victory in the 2021 season?"
+  },
+  {
+    "train_index": 2791,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Please list the home teams in the matches of the Bundesliga division that ended with a home victory in the 2021 season."
+  },
+  {
+    "train_index": 2794,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many final-time home-team goals were there in total in all the matches of the Bundesliga division in the 2021 season?"
+  },
+  {
+    "train_index": 4916,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "How many Olympic competitors are from Finland?"
+  },
+  {
+    "train_index": 4918,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "The Olympic competitor John Aalberg is from which region?"
+  },
+  {
+    "train_index": 4936,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Who has participated in the most Olympic Games in the database?"
+  },
+  {
+    "train_index": 4939,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Calculate the bmi of the competitor id 147420."
+  },
+  {
+    "train_index": 4953,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "How many Olympic events did Michael Phelps II join in total? Find the percentage of the events where he won a gold medal."
+  },
+  {
+    "train_index": 4955,
+    "db_id": "olympics",
+    "level": 1,
+    "question": "What age of the competitors is the most numerous?"
+  },
+  {
+    "train_index": 4964,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "How many males from Belgium have participated in an Olympic Games?"
+  },
+  {
+    "train_index": 4972,
+    "db_id": "olympics",
+    "level": 1,
+    "question": "How many Olympics games were held during the 90s?"
+  },
+  {
+    "train_index": 4981,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "What is the ratio male to female athletes in the 2012 Summer Olympic?"
+  },
+  {
+    "train_index": 4988,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "At what age did Michael Fred Phelps, II join the Olympics?"
+  },
+  {
+    "train_index": 4997,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "How many 10-year old athletes participated in the Gymnastics Men's Parallel Bars, Teams event?"
+  },
+  {
+    "train_index": 5003,
+    "db_id": "olympics",
+    "level": 1,
+    "question": "Tell the weight of Dagfinn Sverre Aarskog."
+  },
+  {
+    "train_index": 5016,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Which region has the most athletes?"
+  },
+  {
+    "train_index": 5040,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "List out the name of the game that the people participated in games id 13."
+  },
+  {
+    "train_index": 5049,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "What is the name of the oldest competitor?"
+  },
+  {
+    "train_index": 5050,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Which sport did John Aalberg participate in?"
+  },
+  {
+    "train_index": 5063,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Calculate the average age of the competitors who participated in the 1924 Winter."
+  },
+  {
+    "train_index": 5066,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Provide the competitors' names who joined the 2000 Summer."
+  },
+  {
+    "train_index": 5081,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Among the males, list the region name of people with height greater than 87% of the average height of all people listed."
+  },
+  {
+    "train_index": 8139,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "What is the ID of the item that sold the best on 2012/1/1 in store no.1?"
+  },
+  {
+    "train_index": 8142,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "On which day was the weather more windy in station no.1, 2012/1/1 or 2012/1/2?"
+  },
+  {
+    "train_index": 8146,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "On how many days with the max temperature over 90 did the sale of item no.5 in store no.3 exceed 100?"
+  },
+  {
+    "train_index": 8153,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "What is the ID of the item that sold the best on the day with the highest max temperature in store no.3 in 2012?"
+  },
+  {
+    "train_index": 8162,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "Which weather station does store no.20 belong to?"
+  },
+  {
+    "train_index": 8167,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "Give the number of stores which opened on the weather station that recorded the fastest average wind speed."
+  },
+  {
+    "train_index": 8168,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "State the max temperature of the weather station which has the no.21 store on 2012/11/9."
+  },
+  {
+    "train_index": 8172,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "Show the sea level status recorded by the weather station of store no.19 on 2013/2/24."
+  },
+  {
+    "train_index": 8175,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "What percentage was the total unit sales of store no.10 to the total sales of its weather station on 2014/10/31?"
+  },
+  {
+    "train_index": 8179,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "How many items weren't sold in store 2 on 1/1/2012?"
+  },
+  {
+    "train_index": 8186,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "What is the most purchased products during the rainy days in June 2013 in weather station 9?"
+  },
+  {
+    "train_index": 8189,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "In weather station 17, which store sold the highest quantity of item 45 in October 2012?"
+  },
+  {
+    "train_index": 8192,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "How many stores belong to the station with the highest recorded heat of all time?"
+  },
+  {
+    "train_index": 8197,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "What is the maximum average speed?"
+  },
+  {
+    "train_index": 8200,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "What is the minimum dew point?"
+  },
+  {
+    "train_index": 8203,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "What is the lowest minimum temperature recorded in store 16 on January 2012?"
+  },
+  {
+    "train_index": 8205,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "How many items were sold by store 9 during a snowy day?"
+  },
+  {
+    "train_index": 8210,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "What is the ratio of the highest and lowest temperature in store 11?"
+  }
+]
