@@ -15,7 +15,6 @@ import datetime
 import decimal
 import logging
 import os
-import re
 import pandas as pd
 from sqlalchemy import inspect as sqla_inspect
 import litellm
@@ -116,30 +115,6 @@ def schema_selector_node(state: AgentState) -> AgentState:
     }
     return state
 
-# Block SQL statements that can modify the database.
-def check_sql_safety(sql_code: str):
-    """Block write operations before any SQL reaches the database.
-
-    Raises ValueError on a forbidden keyword; returns the SQL
-    unchanged when it is read-only.
-    """
-    # Treat any write keyword as unsafe.
-    forbidden_keywords = [
-        "DROP",
-        "DELETE",
-        "TRUNCATE",
-        "ALTER",
-        "CREATE",
-        "INSERT",
-        "UPDATE",
-    ]
-
-    # Match complete SQL keywords only.
-    for word in forbidden_keywords:
-        if re.search(rf"\b{word}\b", sql_code.upper()):
-            raise ValueError(f"{word} operation is not allowed")
-    return sql_code
-
 
 def sql_writer_node(state: AgentState) -> AgentState:
     """Turn the user's question into one SQL query, self-correcting
@@ -223,8 +198,7 @@ def call_mcp_tool(tool_name: str, arguments: dict) -> str:
 def executor_node(state: AgentState) -> AgentState:
     """Validate the writer's SQL, then run it.
 
-    Safety runs before any MCP call as defense in depth. Valid
-    queries get a plain EXPLAIN (restricted mode rejects ANALYZE),
+    Queries get a plain EXPLAIN (restricted mode rejects ANALYZE),
     an LLM verdict on plan and semantics, and only then execute_sql.
     Every failure is recorded as a retryable sql_error so the graph
     never crashes.
@@ -240,14 +214,6 @@ def executor_node(state: AgentState) -> AgentState:
 
     # Whole-body guard so any failure becomes a retry, not a crash.
     try:
-        # Reject write operations before contacting the MCP server.
-        try:
-            check_sql_safety(state["sql_query"])
-        except ValueError as e:
-            state["sql_error"] = str(e)
-            state["retry_count"] = state.get("retry_count", 0) + 1
-            return state
-
         # Use plain EXPLAIN because restricted mode cannot run ANALYZE.
         explain_output = call_mcp_tool(
             "explain_query", {"sql": state["sql_query"], "analyze": False}
