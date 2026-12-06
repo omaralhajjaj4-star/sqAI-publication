@@ -137,7 +137,9 @@ The three near-identical `eval_sql_*.py` scripts are replaced by the one CLI. Th
 | E | Full sqAI | Model 2 | Does it hold for another model? |
 | F | Writer alone (zero-shot) | Model 2 | Pipeline gain on model 2 |
 
-**Ablation subset (decided 6 Dec 2026).** 300 dev questions, stratified by database and difficulty (each database x difficulty group gets its proportional share), seed 42, ids in `data/bird_ablation_set.json`. Expect about 181 simple, 91 moderate and 28 challenging. Why 300: it holds about twice the challenging questions of the 147 SDS, while the extra runs (about $1.10) still leave $1.70 of Novita reserve for a crashed or repeated run (section 8).
+**Ablation subset, ablation table, repeat run and statistics in this section and section 6: approved by Omar on 6 Dec 2026.**
+
+**Ablation subset.** 300 dev questions, stratified by database and difficulty (each database x difficulty group gets its proportional share), seed 42, ids in `data/bird_ablation_set.json`. Expect about 181 simple, 91 moderate and 28 challenging. Why 300: it holds about twice the challenging questions of the 147 SDS, while the extra runs (about $1.10) still leave $1.70 of Novita reserve for a crashed or repeated run (section 8).
 
 **Ablation table (model 1, on the 300).** Modelled on MAC-SQL (Wang et al., 2025: full 59.39, without selector 57.28, without refiner 54.76, GPT-4 alone 46.35).
 
