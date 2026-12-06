@@ -12,7 +12,8 @@ tuning_dbs = [
     "olympics",
 ]
 
-# 300 questions in all: 200 to tune on and 100 held back as a check.
+# 300 questions in all: 200 to tune on (3 become prompt examples) and 100
+# held back as a check.
 pool_size = 300
 heldout_every = 3
 seed = 42

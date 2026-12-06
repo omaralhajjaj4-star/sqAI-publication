@@ -11,7 +11,7 @@ tune_json = "data/bird_tune_set.json"
 heldout_json = "data/bird_heldout_set.json"
 
 # dev: all 1,534 dev questions. ablation: the fixed 300 dev questions.
-# tune: 200 train questions to tune prompts on. heldout: 100 train
+# tune: 197 train questions to tune prompts on. heldout: 100 train
 # questions to check the tuning did not just fit the tune set.
 # Each split lists the files it is built from, and runs save their hashes.
 split_files = {

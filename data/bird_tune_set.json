@@ -618,12 +618,6 @@
     "question": "How many teams that played in the 2012 season belong to any of the English divisions and what percentage play in each of the divisions?"
   },
   {
-    "train_index": 2752,
-    "db_id": "european_football_1",
-    "level": 3,
-    "question": "What is the highest final-time score across all divisions in the 2021 season? Which team was the team that made up that score?"
-  },
-  {
     "train_index": 2753,
     "db_id": "european_football_1",
     "level": 1,
@@ -802,12 +796,6 @@
     "db_id": "olympics",
     "level": 2,
     "question": "Which cities hosted at least 3 Olympic games?"
-  },
-  {
-    "train_index": 4956,
-    "db_id": "olympics",
-    "level": 1,
-    "question": "In which cities beginning with the letter M have the Olympic Games been held?"
   },
   {
     "train_index": 4957,
@@ -1030,12 +1018,6 @@
     "db_id": "sales_in_weather",
     "level": 3,
     "question": "For the weather station which recorded the highest temperature above the 30-year normal, how many stores does it have?"
-  },
-  {
-    "train_index": 8165,
-    "db_id": "sales_in_weather",
-    "level": 2,
-    "question": "For the home weather station of store no.15, what was the dew point on 2012/2/18?"
   },
   {
     "train_index": 8170,

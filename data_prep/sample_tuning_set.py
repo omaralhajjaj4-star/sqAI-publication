@@ -1,9 +1,12 @@
-# Picks 300 clean train questions over six databases and splits them into
-# 200 tune and 100 held-out. Run: python -m data_prep.sample_tuning_set
+# Picks 300 clean train questions over six databases, splits them into
+# 200 tune and 100 held-out, then moves 3 of the tune questions out to be
+# the prompt examples (197 left to tune on).
+# Run: python -m data_prep.sample_tuning_set
 
 
 import json
 import random
+import statistics
 from pathlib import Path
 
 import sqlglot
@@ -15,6 +18,7 @@ from data_prep.tuning_config import (heldout_every, pool_size, seed,
 train_dir = Path("data/bird/train")
 tune_path = Path("data/bird_tune_set.json")
 heldout_path = Path("data/bird_heldout_set.json")
+examples_path = Path("data/bird_prompt_examples.json")
 
 
 # About 30% of the original train answers were found to be wrong, so only
@@ -85,7 +89,9 @@ def split_pool(pool):
 def save(items, path):
     """Save a question list, sorted by its position in train.json."""
     items = sorted(items, key=lambda q: q["train_index"])
-    path.write_text(json.dumps(items, indent=2), "utf-8")
+    # The first sets were saved with Windows line endings; keeping them means
+    # a re-run gives byte-for-byte the same files (and the same hashes).
+    path.write_text(json.dumps(items, indent=2), "utf-8", newline="\r\n")
     levels = [q["level"] for q in items]
     print(f"Saved {len(items)} questions to {path} (levels 1/2/3: "
           f"{levels.count(1)}/{levels.count(2)}/{levels.count(3)})")
@@ -103,7 +109,26 @@ def main():
     queues = [order_by_level([q for q in questions if q["db_id"] == db],
                              rng) for db in tuning_dbs]
     tune, heldout = split_pool(pick_pool(queues))
+
+    # One prompt example per level, taken out of the tune set so it is never
+    # scored. Only questions with evidence and a gold query no longer than
+    # the level's median count, so the examples stay short and clear. A new
+    # generator keeps the 200/100 split above exactly as it was.
+    train = dict(load_clean_questions())
+    example_rng = random.Random(seed)
+    examples = []
+    for level in (1, 2, 3):
+        pool = [q for q in tune if q["level"] == level
+                and train[q["train_index"]]["evidence"]]
+        median = statistics.median(len(train[q["train_index"]]["SQL"])
+                                   for q in pool)
+        examples.append(example_rng.choice(
+            [q for q in pool
+             if len(train[q["train_index"]]["SQL"]) <= median]))
+    tune = [q for q in tune if q not in examples]
+
     save(tune, tune_path)
+    save(examples, examples_path)
     save(heldout, heldout_path)
 
 

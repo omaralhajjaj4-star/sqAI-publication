@@ -28,9 +28,10 @@ sql_errors = (sqlite3.Error, sqlite3.Warning)
 class SQLWriterOutput(BaseModel):
     """The shape of the writer's answer."""
 
-    sql_code: str = Field(description="SQL code output with no explanation")
+    # The reason comes first so the model thinks before it writes the SQL.
     reason: str = Field(min_length=1,
                         description="Explanation of the SQL code generated")
+    sql_code: str = Field(description="SQL code output with no explanation")
 
 
 class SchemaSelection(BaseModel):
@@ -45,8 +46,9 @@ class ExecutorValidation(BaseModel):
     """The shape of the validator's verdict."""
 
     is_valid: bool = Field(description="Is the written SQL query valid")
-    failure_type: Literal["syntax", "speed", "semantic"] = Field(
-        description="the type of failure in the SQL query")
+    failure_type: Literal["none", "syntax", "speed", "semantic"] = Field(
+        description="the type of failure in the SQL query, or "
+                    "none if it passed")
     reason: str = Field(
         description="Specific explanation of why validation failed, or "
                     "brief confirmation if passed. This is fed back to "
