@@ -6,4 +6,4 @@
   - `train_tables.json`, SHA-256 `85300c745b263db88a5e0cdf083e8b2427d90272e954bc8c5f92aa1dc66c836b`
   - six databases from the inner `train_databases.zip` (see `evaluation/tuning_config.py`), each checked against the archive's CRC-32. Their SHA-256 values are written to `data/bird/train/fetch_record.json` on download.
 - BIRD23-train-filtered (the BIRD team's cleaned train list, 6,601 of 9,428 questions, CC BY-SA 4.0), Hugging Face `birdsql/bird23-train-filtered`, commit `4068469807b255fcfc0816bdd520946fe460d256`, file `data/train-00000-of-00001.jsonl`, SHA-256 `2ee64aa593e1adc59be7d5b9ce2395372a8ee27fdd94a3fb4d2fe09f3cd34bc8`. Every row matches a train.json row exactly (checked 6 Dec 2026).
-- BIRD licence: CC BY-SA 4.0 (bird-bench.github.io). `data/bird_tuning_set.json` holds question text from BIRD train under the same licence.
+- BIRD licence: CC BY-SA 4.0 (bird-bench.github.io). `data/bird_tune_set.json` and `data/bird_heldout_set.json` hold question text from BIRD train under the same licence.

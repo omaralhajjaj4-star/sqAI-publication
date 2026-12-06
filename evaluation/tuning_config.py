@@ -17,6 +17,7 @@ TUNING_DBS = [
     "olympics",
 ]
 
-# 25 questions from each of the 6 databases gives 150 in total
-QUESTIONS_PER_DB = 25
+# 300 questions in total: 200 to tune on, 100 held out as a check
+POOL_SIZE = 300
+HELDOUT_EVERY = 3
 SEED = 42
