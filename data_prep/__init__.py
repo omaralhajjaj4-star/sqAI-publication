@@ -1,1 +1,1 @@
-"""Scripts that download BIRD and build the question sets."""
+# Scripts that download BIRD and build the question sets.

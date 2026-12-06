@@ -1,8 +1,5 @@
-"""Zero-shot baseline: the writer alone, in one call.
-
-Same writer model and prompt as the pipeline, with the full schema and
-the evidence, but no schema selector, no validator and no retries.
-"""
+# The zero-shot baseline: the writer on its own, in a single call.
+# Same model and prompt as the pipeline, but no selector, validator or retry.
 
 from langchain_core.runnables import RunnableLambda
 
@@ -11,7 +8,7 @@ from sqai.sql_agents import sql_writer_node
 
 
 def zero_shot(item: dict, config: dict) -> str:
-    """Return the writer's single SQL attempt for one BIRD question."""
+    """Ask the writer once, with the full schema, and return its SQL."""
     state = {
         "question": item["question"],
         "db_id": item["db_id"],
@@ -19,6 +16,6 @@ def zero_shot(item: dict, config: dict) -> str:
         "schema_metadata": {
             "scoped_schema": get_db(item["db_id"]).get_table_info()},
     }
-    # Run as a runnable so the call log sees the writer call.
+    # Wrapping it like this lets the call log see the writer's call.
     result = RunnableLambda(sql_writer_node).invoke(state, config)
     return result.get("sql_query") or ""

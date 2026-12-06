@@ -1,46 +1,40 @@
-"""Load the BIRD questions for one split in a single shape.
-
-Every question comes back as a dict with question_id, db_id, question,
-evidence, SQL (gold) and difficulty. Splits:
-    dev       all 1,534 dev questions (headline runs)
-    ablation  the fixed 300-question dev subset (ablation runs)
-    tune      200 train questions for prompt tuning
-    heldout   100 train questions to check tuning is not overfitted
-BIRD train has no difficulty labels, so tune and held-out questions use
-the complexity level from data_prep/sample_tuning_set.py ("level 1-3").
-"""
+# Loads the questions for one split, all in the same shape:
+# question_id, db_id, question, evidence, SQL (the gold answer) and difficulty.
 
 import json
 import os
 
-DEV_JSON = "data/bird/dev_20240627/dev.json"
-TRAIN_JSON = "data/bird/train/train.json"
-ABLATION_JSON = "data/bird_ablation_set.json"
-TUNE_JSON = "data/bird_tune_set.json"
-HELDOUT_JSON = "data/bird_heldout_set.json"
+dev_json = "data/bird/dev_20240627/dev.json"
+train_json = "data/bird/train/train.json"
+ablation_json = "data/bird_ablation_set.json"
+tune_json = "data/bird_tune_set.json"
+heldout_json = "data/bird_heldout_set.json"
 
-# Files each split is built from, hashed into every run manifest.
-SPLIT_FILES = {
-    "dev": [DEV_JSON],
-    "ablation": [DEV_JSON, ABLATION_JSON],
-    "tune": [TRAIN_JSON, TUNE_JSON],
-    "heldout": [TRAIN_JSON, HELDOUT_JSON],
+# dev: all 1,534 dev questions. ablation: the fixed 300 dev questions.
+# tune: 200 train questions to tune prompts on. heldout: 100 train
+# questions to check the tuning did not just fit the tune set.
+# Each split lists the files it is built from, and runs save their hashes.
+split_files = {
+    "dev": [dev_json],
+    "ablation": [dev_json, ablation_json],
+    "tune": [train_json, tune_json],
+    "heldout": [train_json, heldout_json],
 }
 
-# The script that creates each file, named in the error if it is missing.
-MAKERS = {
-    DEV_JSON: "data_prep.fetch_bird_dev",
-    TRAIN_JSON: "data_prep.fetch_bird_train",
-    ABLATION_JSON: "data_prep.sample_ablation_set",
-    TUNE_JSON: "data_prep.sample_tuning_set",
-    HELDOUT_JSON: "data_prep.sample_tuning_set",
+# Which script makes each file, so a missing file can say how to get it.
+makers = {
+    dev_json: "data_prep.fetch_bird_dev",
+    train_json: "data_prep.fetch_bird_train",
+    ablation_json: "data_prep.sample_ablation_set",
+    tune_json: "data_prep.sample_tuning_set",
+    heldout_json: "data_prep.sample_tuning_set",
 }
 
 
 def read_json(path: str):
-    """Read a JSON file, or stop with the command that creates it."""
+    """Load a JSON file, or say which script creates it if it is missing."""
     if not os.path.isfile(path):
-        raise SystemExit(f"Missing {path}; run python -m {MAKERS[path]} "
+        raise SystemExit(f"Missing {path}; run python -m {makers[path]} "
                          "from the repo root.")
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -49,18 +43,19 @@ def read_json(path: str):
 def load_split(split: str) -> list[dict]:
     """Return every question in a split, sorted by question_id."""
     if split == "dev":
-        questions = read_json(DEV_JSON)
+        questions = read_json(dev_json)
     elif split == "ablation":
-        wanted = {q["question_id"] for q in read_json(ABLATION_JSON)}
-        questions = [q for q in read_json(DEV_JSON)
+        wanted = {q["question_id"] for q in read_json(ablation_json)}
+        questions = [q for q in read_json(dev_json)
                      if q["question_id"] in wanted]
     elif split in ("tune", "heldout"):
-        # The sets store train.json positions; evidence and gold SQL
-        # come from there.
-        train = read_json(TRAIN_JSON)
+        # The tune and held-out files only point at rows of train.json,
+        # so the evidence and gold SQL are looked up there.
+        train = read_json(train_json)
         questions = []
-        for item in read_json(SPLIT_FILES[split][1]):
+        for item in read_json(split_files[split][1]):
             source = train[item["train_index"]]
+            # If the question text differs, train.json is a different copy.
             if source["question"] != item["question"]:
                 raise SystemExit(f"train.json does not match the question "
                                  f"set at index {item['train_index']}; "
@@ -71,6 +66,8 @@ def load_split(split: str) -> list[dict]:
                 "question": item["question"],
                 "evidence": source["evidence"],
                 "SQL": source["SQL"],
+                # BIRD train has no difficulty labels, so the level from
+                # sample_tuning_set (1 to 3) stands in for it.
                 "difficulty": f"level {item['level']}",
             })
     else:

@@ -1,24 +1,5 @@
-"""Download only the parts of BIRD train that the tuning set needs.
-
-The official train.zip is 8.9 GB. It holds train.json and
-train_tables.json as normal members, plus every database packed inside
-a second zip (train_databases.zip). The server accepts HTTP Range
-requests, so this script:
-
-1. reads the outer zip's table of contents from the end of the file and
-   pulls out train.json and train_tables.json on their own (about 0.6 MB);
-2. streams train_databases.zip from its first byte and saves only the
-   databases listed in TUNING_DBS, stopping as soon as it has them all;
-3. downloads the BIRD team's cleaned train list (bird23-train-filtered)
-   from a pinned Hugging Face commit;
-4. checks every file: CRC-32 against the archive for the databases and
-   SHA-256 against the values below for the JSON files.
-
-Databases are stored one after another, so the cost of fetching one
-depends on its position in the archive, not on its own size.
-
-Run from the repo root: python -m data_prep.fetch_bird_train
-"""
+# Downloads only the bits of the 8.9 GB BIRD train.zip the tuning set needs,
+# using HTTP Range requests. Run: python -m data_prep.fetch_bird_train
 
 import hashlib
 import io
@@ -29,17 +10,17 @@ import zipfile
 import zlib
 from pathlib import Path
 
-from data_prep.tuning_config import TUNING_DBS
+from data_prep.tuning_config import tuning_dbs
 
-TRAIN_ZIP_URL = "https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip"
-TRAIN_ZIP_SIZE = 8_919_543_554
-FILTERED_URL = (
+train_zip_url = "https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip"
+train_zip_size = 8_919_543_554
+filtered_url = (
     "https://huggingface.co/datasets/birdsql/bird23-train-filtered/resolve/"
     "4068469807b255fcfc0816bdd520946fe460d256/data/"
     "train-00000-of-00001.jsonl")
 
-# SHA-256 of each small file, checked on 6 Dec 2026
-EXPECTED_SHA256 = {
+# The hash each small file should have, checked on 6 Dec 2026.
+expected_sha256 = {
     "train.json":
         "abf17d3def22f56f41b3e139b94bba3fa4a986280abcbf6df2d7f30150695520",
     "train_tables.json":
@@ -48,38 +29,37 @@ EXPECTED_SHA256 = {
         "2ee64aa593e1adc59be7d5b9ce2395372a8ee27fdd94a3fb4d2fe09f3cd34bc8",
 }
 
-OUT_DIR = Path("data/bird/train")
-CHUNK = 1024 * 1024
+out_dir = Path("data/bird/train")
+chunk_size = 1024 * 1024
 
 
 class RemoteFile(io.RawIOBase):
-    """Read-only, seekable view of a remote file using HTTP Range requests.
+    """Lets zipfile read a remote file as if it were on disk."""
 
-    One request stays open while reading forwards; a seek closes it and
-    the next read opens a new one at the new position.
-    """
+    # Reading forwards keeps one request open; a jump closes it and the
+    # next read opens a new one from the new spot.
 
     def __init__(self, url, size):
-        """Point at a remote file of known size, starting at byte 0."""
+        """Point at a remote file of known size, starting at the beginning."""
         self.url = url
         self.size = size
         self.pos = 0
         self.response = None
 
     def readable(self):
-        """Report that the stream can be read."""
+        """Tell zipfile the file can be read."""
         return True
 
     def seekable(self):
-        """Report that the stream can seek."""
+        """Tell zipfile the file can jump around."""
         return True
 
     def tell(self):
-        """Return the current byte position."""
+        """Say where in the file we are."""
         return self.pos
 
     def seek(self, offset, whence=io.SEEK_SET):
-        """Move to a new position, dropping the open request if it moved."""
+        """Jump to a new spot, closing the open request if we moved."""
         new_pos = {io.SEEK_SET: offset, io.SEEK_CUR: self.pos + offset,
                    io.SEEK_END: self.size + offset}[whence]
         if new_pos != self.pos:
@@ -88,14 +68,14 @@ class RemoteFile(io.RawIOBase):
         return self.pos
 
     def readinto(self, buffer):
-        """Fill buffer from the remote file via a Range request."""
+        """Read the next bytes, asking the server for just that range."""
         if self.pos >= self.size:
             return 0
         if self.response is None:
             request = urllib.request.Request(
                 self.url, headers={"Range": f"bytes={self.pos}-"})
             self.response = urllib.request.urlopen(request, timeout=60)
-            # 206 means the server honoured the range request
+            # 206 means the server sent just the part we asked for.
             if self.response.status != 206:
                 raise RuntimeError("Server ignored the Range header")
         n = self.response.readinto(buffer)
@@ -103,29 +83,29 @@ class RemoteFile(io.RawIOBase):
         return n
 
     def _close_response(self):
-        """Close the open HTTP response, if any."""
+        """Close the open download, if there is one."""
         if self.response is not None:
             self.response.close()
             self.response = None
 
     def close(self):
-        """Close the open response and the stream."""
+        """Close the download and the file."""
         self._close_response()
         super().close()
 
 
 class PushbackStream:
-    """Wrap a stream so bytes read too early can be handed back."""
+    """A stream that lets bytes read too early be put back."""
 
     def __init__(self, stream):
-        """Wrap a stream with an empty pushback buffer."""
+        """Wrap a stream, with nothing put back yet."""
         self.stream = stream
         self.buffer = b""
 
     def read(self, n):
-        """Return up to n bytes, pushed-back bytes first."""
+        """Read up to n bytes, starting with anything put back."""
         while len(self.buffer) < n:
-            chunk = self.stream.read(CHUNK)
+            chunk = self.stream.read(chunk_size)
             if not chunk:
                 break
             self.buffer += chunk
@@ -133,37 +113,35 @@ class PushbackStream:
         return data
 
     def unread(self, data):
-        """Put bytes back so the next read returns them first."""
+        """Put bytes back so the next read gets them first."""
         self.buffer = data + self.buffer
 
 
 def sha256_of(path):
-    """Return the SHA-256 hex digest of a file."""
+    """Work out a file's SHA-256 hash."""
     digest = hashlib.sha256()
     with open(path, "rb") as f:
-        for block in iter(lambda: f.read(CHUNK), b""):
+        for block in iter(lambda: f.read(chunk_size), b""):
             digest.update(block)
     return digest.hexdigest()
 
 
 def check_sha256(path, name):
-    """Stop the script if a file does not match its expected hash."""
+    """Stop if a file's hash is not the one we expect."""
     actual = sha256_of(path)
-    if actual != EXPECTED_SHA256[name]:
+    if actual != expected_sha256[name]:
         raise RuntimeError(f"{name}: SHA-256 {actual} does not match")
     print(f"  {name}: SHA-256 OK")
 
 
 def copy_inflated(stream, out_file):
-    """Inflate one deflate stream from `stream` into `out_file`.
-
-    Returns the CRC-32 of the output. Bytes read past the end of the
-    deflate stream are pushed back for the next header.
-    """
+    """Unpack one compressed file from the stream and return its CRC-32."""
     inflater = zlib.decompressobj(-15)
+    # Bytes read past the end of this file belong to the next header,
+    # so they get put back at the end.
     crc = 0
     while not inflater.eof:
-        chunk = stream.read(CHUNK)
+        chunk = stream.read(chunk_size)
         if not chunk:
             raise RuntimeError("Archive ended in the middle of a file")
         data = inflater.decompress(chunk)
@@ -175,10 +153,10 @@ def copy_inflated(stream, out_file):
 
 
 def read_descriptor(stream, zip64):
-    """Read the data descriptor after a file and return its CRC-32."""
+    """Read the small block after a file and return its CRC-32."""
     size_bytes = 8 if zip64 else 4
     first = stream.read(4)
-    # The descriptor signature is optional in the zip format
+    # The zip format lets this block start with or without a marker.
     if first == b"PK\x07\x08":
         first = stream.read(4)
     stream.read(2 * size_bytes)
@@ -186,7 +164,7 @@ def read_descriptor(stream, zip64):
 
 
 def has_zip64_field(extra):
-    """Return True if a header's extra field holds 64-bit sizes."""
+    """Check whether a header uses the 64-bit (zip64) size fields."""
     pos = 0
     while pos + 4 <= len(extra):
         field_id, size = struct.unpack("<HH", extra[pos:pos + 4])
@@ -197,10 +175,8 @@ def has_zip64_field(extra):
 
 
 def extract_databases(inner_stream, wanted):
-    """Walk the inner zip header by header and save the wanted databases.
-
-    Stops as soon as every wanted database has been saved.
-    """
+    """Read the inner zip file by file, saving only the wanted databases."""
+    # It stops as soon as it has every wanted database.
     stream = PushbackStream(inner_stream)
     remaining = set(wanted)
     while remaining:
@@ -214,11 +190,11 @@ def extract_databases(inner_stream, wanted):
         extra = stream.read(extra_len)
         zip64 = has_zip64_field(extra)
 
-        # Expected path: train_databases/<db_id>/<db_id>.sqlite
+        # Paths look like train_databases/<db_id>/<db_id>.sqlite
         parts = name.split("/")
         db_id = parts[1] if len(parts) == 3 else None
         keep = db_id in remaining and name.endswith(f"{db_id}.sqlite")
-        target = OUT_DIR / "train_databases" / db_id / parts[2] if keep \
+        target = out_dir / "train_databases" / db_id / parts[2] if keep \
             else None
 
         out_file = None
@@ -227,7 +203,7 @@ def extract_databases(inner_stream, wanted):
             out_file = open(target, "wb")
         try:
             if flags & 0x08:
-                # Size unknown up front: inflate until the stream ends
+                # No size given up front, so unpack until the file ends.
                 actual_crc = copy_inflated(stream, out_file)
                 crc = read_descriptor(stream, zip64)
             elif method == 8:
@@ -250,37 +226,37 @@ def extract_databases(inner_stream, wanted):
 
 
 def download(url, path):
-    """Download a whole small file."""
+    """Download a small file in one go."""
     with urllib.request.urlopen(url, timeout=60) as response:
         path.write_bytes(response.read())
 
 
 def main():
-    """Fetch the train questions, the cleaned list and six databases."""
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    remote = io.BufferedReader(RemoteFile(TRAIN_ZIP_URL, TRAIN_ZIP_SIZE),
-                               buffer_size=CHUNK)
+    """Get the train questions, the cleaned list and the six databases."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    remote = io.BufferedReader(RemoteFile(train_zip_url, train_zip_size),
+                               buffer_size=chunk_size)
     outer = zipfile.ZipFile(remote)
 
     print("Step 1: question files from train.zip")
     for name in ("train.json", "train_tables.json"):
-        (OUT_DIR / name).write_bytes(outer.read(f"train/{name}"))
-        check_sha256(OUT_DIR / name, name)
+        (out_dir / name).write_bytes(outer.read(f"train/{name}"))
+        check_sha256(out_dir / name, name)
 
     print("Step 2: cleaned question list from Hugging Face")
-    download(FILTERED_URL, OUT_DIR / "train_filtered.jsonl")
-    check_sha256(OUT_DIR / "train_filtered.jsonl", "train_filtered.jsonl")
+    download(filtered_url, out_dir / "train_filtered.jsonl")
+    check_sha256(out_dir / "train_filtered.jsonl", "train_filtered.jsonl")
 
-    print(f"Step 3: databases {', '.join(TUNING_DBS)}")
+    print(f"Step 3: databases {', '.join(tuning_dbs)}")
     with outer.open("train/train_databases.zip") as inner:
-        extract_databases(inner, TUNING_DBS)
+        extract_databases(inner, tuning_dbs)
     print(f"Downloaded {remote.raw.pos / 1e6:.0f} MB of train.zip in total")
 
-    # Keep a record of exactly what was fetched
+    # Save a list of exactly what was downloaded, with hashes.
     record = {name: sha256_of(path) for name, path in sorted(
-        (p.relative_to(OUT_DIR).as_posix(), p)
-        for p in OUT_DIR.rglob("*") if p.is_file())}
-    (OUT_DIR / "fetch_record.json").write_text(json.dumps(record, indent=2))
+        (p.relative_to(out_dir).as_posix(), p)
+        for p in out_dir.rglob("*") if p.is_file())}
+    (out_dir / "fetch_record.json").write_text(json.dumps(record, indent=2))
 
 
 if __name__ == "__main__":

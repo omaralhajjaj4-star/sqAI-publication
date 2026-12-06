@@ -1,15 +1,5 @@
-"""Score BIRD runs with the official execution accuracy (EX).
-
-Usage:
-    python -m evaluation.bird_score evaluation/results/<run name>
-    python -m evaluation.bird_score --gold <split>
-
-Each prediction is scored by the official BIRD `execute_model` (set
-match of result rows, 30 s timeout). A run prints EX by difficulty for
-the final SQL and the first attempt, plus tokens per question by step,
-and writes score.json into the run folder. --gold scores the gold SQL
-against itself, so gold queries that fail on this machine are known.
-"""
+# Scores a run with BIRD's official execution accuracy (EX), e.g.
+# python -m evaluation.bird_score evaluation/results/<run>  or  --gold <split>
 
 import argparse
 import json
@@ -20,33 +10,33 @@ from multiprocessing import Pool
 
 from evaluation.bird_data import load_split, read_json
 from evaluation.official.evaluation import execute_model
-from sqai.database import QUERY_TIMEOUT_S, db_path
+from sqai.database import db_path, query_timeout_s
 
-RESULTS_DIR = "evaluation/results"
-# One worker, the official default: parallel queries slow each other
-# down and push slow gold queries past the timeout.
-SCORE_WORKERS = 1
-# Print order for the difficulty groups of dev and of train.
-GROUPS = ("simple", "moderate", "challenging",
-          "level 1", "level 2", "level 3", "total")
-WRITE_BITS = stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH
+results_dir = "evaluation/results"
+# One query at a time, like the official script: running several at once
+# slows them all down and pushes slow gold queries past the time limit.
+score_workers = 1
+# The order the difficulty groups are printed in (dev, then train).
+group_order = ("simple", "moderate", "challenging",
+               "level 1", "level 2", "level 3", "total")
+write_bits = stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH
 
 
 def execution_accuracy(rows: list[dict], gold: dict, key: str) -> list[int]:
-    """Return 1/0 per row for the SQL stored under `key`."""
-    # The official scorer opens files read-write, so remove write
-    # permission first: a predicted DROP or DELETE cannot change the data.
+    """Score each row's SQL against the gold answer: 1 if right, else 0."""
+    # The official scorer opens databases with write access, so take that
+    # away first; then a predicted DROP or DELETE cannot touch the data.
     for path in {db_path(row["db_id"]) for row in rows}:
-        os.chmod(path, os.stat(path).st_mode & ~WRITE_BITS)
+        os.chmod(path, os.stat(path).st_mode & ~write_bits)
     jobs = [(row[key], gold[row["question_id"]], db_path(row["db_id"]), i,
-             QUERY_TIMEOUT_S) for i, row in enumerate(rows)]
-    with Pool(SCORE_WORKERS) as pool:
+             query_timeout_s) for i, row in enumerate(rows)]
+    with Pool(score_workers) as pool:
         results = pool.starmap(execute_model, jobs)
     return [r["res"] for r in sorted(results, key=lambda r: r["sql_idx"])]
 
 
 def by_difficulty(rows: list[dict], scores: list[int]) -> dict:
-    """Return EX (%) and count per difficulty group and overall."""
+    """Work out EX (%) and the question count for each difficulty."""
     groups = defaultdict(list)
     for row, score in zip(rows, scores):
         groups[row["difficulty"]].append(score)
@@ -56,27 +46,29 @@ def by_difficulty(rows: list[dict], scores: list[int]) -> dict:
 
 
 def print_ex(name: str, result: dict):
-    """Print one EX line in a fixed group order."""
+    """Print one line of EX scores, easiest group first."""
     cells = [f"{g} {result[g]['ex']}% (n={result[g]['n']})"
-             for g in GROUPS if g in result]
+             for g in group_order if g in result]
     print(f"{name:14} " + " | ".join(cells))
 
 
 def main():
-    """Score a run folder, or check the gold SQL of a split."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    """Score a run folder, or check the gold SQL of a whole split."""
+    parser = argparse.ArgumentParser(
+        description="Score BIRD runs with the official execution accuracy.")
     parser.add_argument("run", nargs="?", help="run folder to score")
     parser.add_argument("--gold", help="split whose gold SQL to check")
     args = parser.parse_args()
 
     if args.gold:
-        # Gold against gold: a failure here is a broken or slow gold query.
+        # Gold scored against itself: anything that fails is a broken or
+        # too-slow gold query, so we know which ones nobody can get right.
         questions = load_split(args.gold)
         gold = {q["question_id"]: q["SQL"] for q in questions}
         scores = execution_accuracy(questions, gold, "SQL")
         failing = [q["question_id"]
                    for q, s in zip(questions, scores) if not s]
-        with open(os.path.join(RESULTS_DIR,
+        with open(os.path.join(results_dir,
                                f"gold_check_{args.gold}.json"), "w") as f:
             json.dump({"split": args.gold, "n": len(questions),
                        "failing": failing}, f, indent=2)
@@ -94,10 +86,11 @@ def main():
                       key=lambda r: r["question_id"])
     split = read_json(os.path.join(args.run, "manifest.json"))["split"]
     gold = {q["question_id"]: q["SQL"] for q in load_split(split)}
+    # Score the final SQL, and the writer's first try (the no-retry score).
     final = execution_accuracy(rows, gold, "sql")
     first = execution_accuracy(rows, gold, "first_sql")
 
-    # Mean tokens (and OpenRouter cost) per question, by pipeline step.
+    # Add up calls and tokens for each step, then average per question.
     totals = defaultdict(lambda: defaultdict(float))
     for row in rows:
         for call in row["calls"]:
@@ -110,7 +103,7 @@ def main():
             step["output"] += usage.get("completion_tokens", 0)
             details = usage.get("completion_tokens_details") or {}
             step["reasoning"] += details.get("reasoning_tokens") or 0
-            # Only OpenRouter reports cost; others are priced by hand.
+            # Only OpenRouter reports a cost; the others are priced by hand.
             step["openrouter_usd"] += usage.get("cost") or 0
 
     report = {

@@ -1,1 +1,1 @@
-"""Evaluation harnesses for the SQL and dashboard agents."""
+# The BIRD runner, the scorer and the official BIRD scoring script.
