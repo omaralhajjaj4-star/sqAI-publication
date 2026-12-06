@@ -1,32 +1,30 @@
 # sqAI
 
-Multi-agent text-to-SQL system built with LangGraph, PostgreSQL (through MCP) and a Streamlit GUI. A supervisor routes each question through schema selection, SQL writing, validated execution, exploratory analysis and optional dashboard generation.
+Multi-agent text-to-SQL pipeline built with LangGraph and evaluated on the BIRD benchmark. Each question goes through schema selection, SQL writing and validated execution on its own read-only SQLite database, with one retry when validation or execution fails.
 
-This is the publication version of the COM726 dissertation artefact. It is being rewired to run against the BIRD benchmark, so no evaluation results are included; they are re-collected in the publication run.
+This is the publication version of the COM726 dissertation artefact. The dissertation's Streamlit GUI, supervisor, EDA and dashboard agents were removed because BIRD scores SQL only; they remain in git history up to commit `ef7ae16`.
 
 ## Repository layout
 
 ```
 sqai/                 Agent pipeline (importable package)
-  graph.py              LangGraph wiring and compiled graph
-  state.py              Shared AgentState
-  llm.py                Model configuration
+  graph.py              LangGraph wiring: selector -> writer -> executor
+  state.py              State shared by the nodes
+  llm.py                One model per role, read from .env
   prompts.py            All prompts, kept in one place
-  supervisor.py         Routing agent
   sql_agents.py         Schema selector, SQL writer and executor
-  eda_agent.py          Result analysis agent
-  dashboard_agent.py    Chart planning and code generation
-  dashboard_sandbox_runner.py  Isolated subprocess that runs chart code
-app/                  Streamlit GUI
-  main.py               Entry point and page navigation
-  pipeline.py           Connects the GUI to the graph
-  ui_helpers.py         Rendering and export helpers
-  views/                Home and chat pages
+  database.py           Read-only access to the BIRD SQLite files
 data_prep/            Download BIRD and build the question sets
-evaluation/           Scripts that produce the test results
+evaluation/           BIRD runner and scorer
+  bird_data.py          Loads a split (dev, ablation, tune, heldout)
+  bird_run.py           Runs a condition on a split and logs every answer
+  bird_baseline.py      Zero-shot baseline (writer alone)
+  bird_score.py         Official execution accuracy by difficulty
+  call_log.py           Records model, host and tokens of every call
+  official/             BIRD's evaluation.py, unchanged
   results/              Result files (tracked, the evidence for the paper)
 data/                 Tuning and held-out question sets (raw BIRD data is local only)
-docs/                 Architecture and schema diagrams
+docs/                 Plan, data sources and tuning log
 ```
 
 ## Setup
@@ -36,32 +34,29 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
-cp .env.example .env   # then fill in your keys and DATABASE_URL
+cp .env.example .env   # then fill in your keys
 ```
 
-`pip install -e .` registers the `sqai`, `app`, `evaluation` and `data_prep` packages so imports work from any folder.
-
-## Running
+## Running (from the repo root)
 
 ```bash
-# GUI
-streamlit run app/main.py
-
-# Single test question from the command line
-python -m sqai.graph
-
-# Data preparation (run from the repo root)
+# Data preparation
 python -m data_prep.fetch_bird_dev
 python -m data_prep.fetch_bird_train
 python -m data_prep.sample_tuning_set
 python -m data_prep.sample_ablation_set
 
-# Evaluations (run from the repo root)
-python -m evaluation.eval_sql_gemini
-python -m evaluation.eval_sql_glm
-python -m evaluation.eval_sql_llama
-python -m evaluation.eval_dashboard
+# Check which gold queries fail on this machine
+python -m evaluation.bird_score --gold tune
+
+# Run a condition (full, zero_shot, no_selector, no_validator) on a split
+python -m evaluation.bird_run --split tune --condition full
+
+# Score the run
+python -m evaluation.bird_score evaluation/results/tune_full_deepseek-flash
 ```
+
+Set `SQAI_WRITER_MODEL` in `.env`, or in the shell for one run, to switch writer. A run resumes where it stopped when the same command is run again.
 
 ## Data
 

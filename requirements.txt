@@ -3,27 +3,15 @@ langgraph>=1.2.9
 langchain>=1.3.13
 langchain-core>=1.5.1
 langchain-community>=0.4.2
-langchain-openai
-mcp>=1.28.1
+langchain-openai>=1.4.1
+openai>=2.48.0
 pydantic>=2.12.5
 python-dotenv>=1.1.0
+httpx>=0.28.1
 
 # Database
 SQLAlchemy>=2.0.39
-psycopg2-binary>=2.9.12
 
-# Application
-streamlit>=1.45.1
-plotly>=5.24.1
-pandas>=2.2.3
-
-# Excel export
-xlsxwriter>=3.2.9
-openpyxl>=3.1.5
-
-# Evaluation harness
-func_timeout
-langsmith
-openevals
-sqlglot
-litellm
+# Data preparation and scoring
+sqlglot>=30.14.0
+func_timeout>=4.3.5
