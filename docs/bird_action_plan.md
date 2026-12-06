@@ -122,16 +122,32 @@ Recommended:
 
 **Provenance (fixes criticism 3):** each run writes `results/bird/<run_id>/manifest.json` with the git commit, dev package hash, model strings, the model name each API actually returned (`response_metadata["model_name"]`), temperature, `MAX_RETRIES`, and start and end time. The per-question log records the returned model name on every call.
 
-## 8. Cost and time (rough, from checked prices)
+## 8. Cost and time (estimate, prices checked 6 Dec 2026)
 
-Per question: about 10k input and 1k output tokens for full sqAI (BIRD schemas are large), about a third of that for zero-shot.
+**Prices used (per 1M tokens, input / output):**
+- Gemini 3.5 Flash-Lite: $0.30 / $2.50 (output includes thinking tokens). Google AI Studio pricing page.
+- `openai/gpt-oss-120b` on Groq: $0.33 / $0.71. `openai/gpt-oss-20b` (selector): $0.17 / $0.36. Groq raised these on 1 Dec 2026 (third-party price tracker; confirm in the Groq console before paying).
 
-- One full sqAI run: about 15M input / 1.5M output tokens. On Gemini 3.5 Flash Lite ($0.30 in / $2.50 out per 1M) that is **about $8–9**; batch pricing halves it.
-- Six runs: **roughly $40–60 in total**, depending on Model 2's price.
-- Groq's free tier caps `gpt-oss-20b` at 200K tokens a day, which cannot handle a 1,534-question run. Use paid tiers.
-- Time: about 10 s per question in sequence, so about 4 h per run; with 4 to 8 parallel workers, under 1 h per run.
+**Tokens per question (estimate, from the prompt sizes in `prompts.py`):** selector about 0.8k in; writer about 1k + scoped schema (2–5k) in; validator about 1.5k in; retries add about 40% to writer + validator. Zero-shot sends the full schema (4–9k). Output is 0.3–0.5k per call, plus 0–1k of reasoning tokens depending on the model. The low and high cases below cover that range. Real numbers come from the 20-question pilot.
 
-Always pilot first with `--limit 20`.
+| Run | Questions | Low | High |
+|---|---|---|---|
+| Full sqAI, Gemini | 1,534 | $5.80 | $18.50 |
+| Zero-shot, Gemini | 1,534 | $3.50 | $9.60 |
+| Full sqAI, gpt-oss-120b | 1,534 | $4.40 | $9.50 |
+| Zero-shot, gpt-oss-120b | 1,534 | $2.90 | $6.50 |
+| Ablation: no selector (Gemini) | 147 | $0.60 | $2.00 |
+| Ablation: no validator (Gemini) | 147 | $0.30 | $0.80 |
+| **Total** | | **about $17** | **about $47** |
+| **Budget with 25% for pilots and re-runs** | | **about $22** | **about $59** |
+
+Optional extras: a dev-1106 repeat of full sqAI on Gemini costs $6–18; Spider dev (full sqAI + zero-shot, Gemini) costs about $5–16.
+
+**Cheapest credible option:** the plan as it stands, which comes to about $20–60. Running the zero-shot baselines through the batch APIs (50% off on both Google and Groq) saves a few dollars more. The multi-agent runs cannot use batch, because each call needs the previous call's answer. Free tiers are not credible: Groq's free 200K tokens a day would stretch each run over a week. Turn LangSmith tracing off for these runs, since the harness writes its own logs, so LangSmith adds nothing to the bill.
+
+**Time:** about 10 s per question in sequence, so about 4 h per full run; with 4–8 parallel workers, under 1 h. All runs fit in a weekend.
+
+Always pilot first with `--limit 20` and check the real token counts against this table before spending on the full runs.
 
 ## 9. Order of work
 
