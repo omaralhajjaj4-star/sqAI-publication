@@ -21,6 +21,34 @@ Run sqAI on the **full BIRD dev set (1,534 questions, 11 SQLite databases)**, **
 
 **Version to pin:** the current dev package from the BIRD site (`dev_20240627`, the one used by Beskorovainyi, 2026). Record the file hash in the run manifest.
 
+## 2a. What published papers evaluate on (verified against each paper, 6 Dec 2026)
+
+| Paper (arXiv) | BIRD split | BIRD Qs / DBs | Evidence | Other benchmarks | Subset used? |
+|---|---|---|---|---|---|
+| BIRD, Li et al. 2023 (2305.03111) | dev + test | 1,534 / 11 dev; 1,789 / 15 test | Both with and without | n/a | No |
+| DIN-SQL, Pourreza & Rafiei 2023 (2304.11015) | dev + test | full dev | Yes (as hint) | Spider dev 1,034 / 20 DBs, test 2,147 / 34 | Ablations on Spider dev only |
+| DAIL-SQL, Gao et al. 2023 (2308.15363) | none | n/a | n/a | Spider dev 1,034, Spider-Realistic 508 | No |
+| MAC-SQL, Wang et al. 2025 (2312.11242) | dev + test | full dev | Yes | Spider dev 1,034, test | No; ablations on full BIRD dev |
+| CodeS, Li et al. 2024 (2402.16347) | dev + test | 1,534 dev | Both with and without | Spider dev 1,034, Spider-DK/Syn/Realistic, Dr.Spider | No |
+| CHESS, Talaei et al. 2024 (2405.16755) | dev + test | full dev | Yes | Spider test | **147-question subsample (SDS, 10% per DB) for ablations only** |
+| MCS-SQL, Lee et al. (2405.07467) | dev + test | full dev | Yes | Spider dev + test | No; ablations on full BIRD dev |
+| E-SQL, Caferoğlu & Ulusoy (2409.16751) | dev + test | 1,534 dev; 1,789 test | Yes | Spider test 2,147 | No |
+| CHASE-SQL, Pourreza et al. (2410.01943) | dev + test | full dev | Yes | Spider test | No; ablations on full BIRD dev |
+| XiYan-SQL, Gao et al. 2024 (2411.08599) | dev | 1,534 / 11 | Not stated | Spider test, SQL-Eval (PostgreSQL, 304), NL2GQL | No |
+| Alpha-SQL, Li et al. (2502.17248) | dev | 1,534 | Yes (hint) | Spider dev 1,034 | **Same 147 SDS for ablations only** |
+| OmniSQL, Li et al. (2503.02240) | dev | 1,534 | Yes | Spider dev/test, Spider2.0-SQLite 135, EHRSQL, ScienceBenchmark, Spider-DK/Syn/Realistic | No |
+| Arctic-Text2SQL-R1, Yao et al. 2025 (2505.20315) | dev + test | 1,534 dev | Yes | Spider test 2,147, Spider2.0-SQLite, Spider-DK, EHRSQL, ScienceBenchmark | No |
+| Beskorovainyi 2026 (2606.29733) | dev (dev_20240627) | 1,534 | Yes | none | No |
+
+**Takeaway:** every BIRD paper checked reports the **full original dev set: 1,534 questions, 11 SQLite databases, with evidence**, scored by EX. None uses Mini-Dev or dev-1106 for its headline number. The only accepted shortcut is the **147-question SDS subset, and only for ablations** (CHESS; Alpha-SQL). Most papers also report **Spider** (dev 1,034 / 20 DBs, or test 2,147 / 34 DBs) as a second benchmark.
+
+**What this changes in the plan:**
+- Headline runs (full sqAI and zero-shot, both models) stay on the full 1,534.
+- Ablations (no selector, no validator) can run on the CHESS 147 SDS, with precedent, which cuts cost by about a third. Use CHESS's released SDS ids so the subset is the same one other papers used, not a new one.
+- Spider as a second benchmark is common, not mandatory. Worth adding if budget allows, because a reviewer may ask whether sqAI generalises beyond BIRD.
+
+Venues: only BIRD (NeurIPS 2023) and MAC-SQL (COLING 2025) were confirmed on publisher pages so far. The rest are cited by arXiv id here; confirm each venue on the publisher page before it goes in the reference list.
+
 ## 3. What changes in sqAI (SQLite instead of Postgres MCP)
 
 **Concept, plainly:** a SQLite database is a single file. BIRD gives one file per database (`dev_databases/<db_id>/<db_id>.sqlite`). So "switching database per question" just means opening a different file. No server, no MCP, nothing to install.
@@ -62,12 +90,12 @@ Modelled on MAC-SQL's ablation (Wang et al., 2025: full system 59.39 EX, without
 |---|---|---|---|
 | A | Full sqAI | Model 1 | Headline result |
 | B | Zero-shot | Model 1 | Does the multi-agent pipeline beat one plain call? |
-| C | sqAI without schema selector | Model 1 | What does schema selection add? |
-| D | sqAI without validator / retries | Model 1 | What does validation and self-correction add? |
+| C | sqAI without schema selector (147 SDS) | Model 1 | What does schema selection add? |
+| D | sqAI without validator / retries (147 SDS) | Model 1 | What does validation and self-correction add? |
 | E | Full sqAI | Model 2 | Does it hold for another model? |
 | F | Zero-shot | Model 2 | Pipeline gain on model 2 |
 
-Six runs of 1,534 questions. Nothing else. A no-evidence run is optional.
+Four runs of 1,534 questions plus two ablations on the 147 SDS (section 2a). Nothing else. A no-evidence run is optional.
 
 ## 6. Metrics
 
