@@ -1,7 +1,7 @@
 # Action plan: evaluating sqAI on BIRD
 
 Status: plan only, no code written yet. Facts checked on 6 December 2026; sources at the end.
-Revision 6 (6 Dec 2026, sections 7–8): three writers (GLM 5.3 Flash, DeepSeek V4.1 Flash, Qwen3.8 Flash); Gemma 3 12B selector and validator, gpt-oss-20b router, both via OpenRouter pinned to DeepInfra bf16.
+Revision 6 (6 Dec 2026, sections 7–8): three writers (GLM 5.3 Flash, DeepSeek V4.1 Flash, Qwen3.8 Flash); gpt-oss-20b helper (router, selector, validator) via OpenRouter pinned to DeepInfra bf16, reasoning low.
 Revision 2: PostgreSQL / Mini-Dev route dropped. The evaluation now follows the standard BIRD protocol on the original SQLite files.
 
 ## 1. The protocol in one paragraph
@@ -184,8 +184,7 @@ Budget: $10 Novita, $10 DeepSeek, plus a small OpenRouter top-up for the helper.
 
 | Role | Model | Provider | Price in / out per 1M | Tools + structured output |
 |---|---|---|---|---|
-| Router (supervisor, GUI only, not in the BIRD runs) | `openai/gpt-oss-20b`, pinned to DeepInfra, bf16, default reasoning effort | OpenRouter | $0.03 / $0.14 | DeepInfra lists function calling and JSON; not yet tested through OpenRouter |
-| Helper: schema selector, SQL validator | `google/gemma-3-12b-it`, pinned to DeepInfra, bf16, no fallbacks | OpenRouter | $0.05 / $0.15 | DeepInfra lists function calling and JSON for this model; not yet tested through OpenRouter |
+| Helper: router (supervisor, GUI only), schema selector, SQL validator | `openai/gpt-oss-20b`, pinned to DeepInfra, bf16, reasoning low, no fallbacks | OpenRouter | $0.03 / $0.14 | DeepInfra lists function calling and JSON; not yet tested through OpenRouter |
 | Writer 1 | `zai-org/glm-5.3-flash`, thinking off if supported | Novita | $0.15 / $0.50 | Both listed |
 | Writer 2 | `deepseek-flash` (V4.1-Flash-1017), thinking off, off-peak only | DeepSeek | $0.15 / $0.60 off-peak ($0.30 / $1.20 peak) | Tool calls and JSON listed |
 | Writer 3 | `qwen/qwen3.8-flash`, thinking off | Novita | $0.15 / $0.47 | Both listed |
@@ -193,9 +192,9 @@ Budget: $10 Novita, $10 DeepSeek, plus a small OpenRouter top-up for the helper.
 
 **Thinking off for every writer**, so the three are compared on the same footing. DeepSeek: `thinking: {type: disabled}` (DeepSeek docs). Novita: `enable_thinking: false`, which Novita documents for Qwen3.8 Flash; Novita says always-on reasoning models ignore it, and GLM 5.3 Flash's behaviour is not stated. The pilot checks whether GLM returns reasoning tokens; if it does, report GLM as "thinking on (cannot be disabled)".
 
-**Self-validation.** The helper (Google Gemma) is a different family from all three writers, so no writer has its SQL checked by its own family.
+**Self-validation.** The helper (OpenAI gpt-oss) is a different family from all three writers, so no writer has its SQL checked by its own family.
 
-**Host and precision must be reported.** OpenRouter routes the same model to different hosts at different precisions, which can change outputs. Every helper call sends `provider: {order: [deepinfra], quantizations: [bf16], allow_fallbacks: false, require_parameters: true}`, so it either runs on DeepInfra at bf16 with every requested parameter or fails. The paper's method section must state: Gemma 3 12B IT, served by DeepInfra via OpenRouter, bf16.
+**Host and precision must be reported.** OpenRouter routes the same model to different hosts at different precisions, which can change outputs. Every helper call sends `provider: {order: [deepinfra], quantizations: [bf16], allow_fallbacks: false, require_parameters: true}`, so it either runs on DeepInfra at bf16 with every requested parameter or fails. The paper's method section must state: gpt-oss-20b, served by DeepInfra via OpenRouter, bf16, reasoning effort low.
 
 **Published anchors.** None of the three writers has a published BIRD dev number found so far. The comparison is within the paper, plus the architecture anchor MAC-SQL + GPT-4, 59.39 dev EX (Wang et al., 2025).
 
@@ -203,8 +202,8 @@ Budget: $10 Novita, $10 DeepSeek, plus a small OpenRouter top-up for the helper.
 
 ```
 SQAI_ROUTER_MODEL=openrouter:openai/gpt-oss-20b
-SQAI_SELECTOR_MODEL=openrouter:google/gemma-3-12b-it
-SQAI_VALIDATOR_MODEL=openrouter:google/gemma-3-12b-it
+SQAI_SELECTOR_MODEL=openrouter:openai/gpt-oss-20b
+SQAI_VALIDATOR_MODEL=openrouter:openai/gpt-oss-20b
 SQAI_WRITER_MODEL=deepseek:deepseek-flash
 SQAI_CODER_MODEL=novita:qwen/qwen3.8-flash
 ```
@@ -213,32 +212,32 @@ Writer values: `novita:zai-org/glm-5.3-flash`, `deepseek:deepseek-flash`, `novit
 
 **Provenance.** The BIRD runner writes `manifest.json` per run (git commit, dev hash, the five model settings, temperature, `MAX_RETRIES`) and stores, on every result row, the model name the API actually returned (`response_metadata["model_name"]`). DeepSeek has already moved `deepseek-v4-flash` onto V4.1-Flash behind the same name, so this matters.
 
-**Must check in the pilot:** every writer returns parseable tool calls (more than about 5% failures means a prompt or method fix before tuning); GLM thinking really off; Gemma returns valid tool calls and JSON through the pinned route (a refusal from `require_parameters` means DeepInfra does not support that parameter); the selector's table recall.
+**Must check in the pilot:** every writer returns parseable tool calls (more than about 5% failures means a prompt or method fix before tuning); GLM thinking really off; gpt-oss-20b returns valid tool calls and JSON through the pinned route, with `reasoning: {effort: low}` accepted (a refusal from `require_parameters` means DeepInfra does not support that parameter; if it is reasoning, drop it and expect the higher cost below); the selector's table recall.
 
 ## 8. Cost and time (prices checked 6 Dec 2026)
 
-**Sources.** OpenRouter providers page and DeepInfra model page for Gemma 3 12B IT (DeepInfra standard $0.05 / $0.15, bf16). Novita model pages for GLM 5.3 Flash and Qwen3.8 Flash (no date shown: confirm in the console). DeepSeek official pricing page.
+**Sources.** OpenRouter providers page and DeepInfra model page for gpt-oss-20b (DeepInfra standard $0.03 / $0.14, bf16); OpenRouter reasoning-tokens guide (reasoning billed as output). Novita model pages for GLM 5.3 Flash and Qwen3.8 Flash (no date shown: confirm in the console). DeepSeek official pricing page.
 
 **Calls per question (from `sql_agents.py`):** selector 1, writer 1, validator 1; 40% retry, so 1.4 writer and 1.4 validator calls. Zero-shot is one writer call with the full schema.
 
-**Tokens per call (estimate):** selector 1.5k in / 0.15k out; validator 1.5k in / 0.3k out (Gemma does not reason); writer 4k in / 0.4k out (thinking off); zero-shot 6k in / 0.4k out.
+**Tokens per call (estimate):** selector 1.5k in / 0.3k out; validator 1.5k in / 0.5k out (reasoning low, counted as output); writer 4k in / 0.4k out (thinking off); zero-shot 6k in / 0.4k out.
 
-**Cost per question:** helper $0.00027 (OpenRouter) on every full-pipeline question. The gpt-oss-20b router does not run in the BIRD evaluation, so it costs nothing here (GUI use only, fractions of a cent per request). Writers, full / zero-shot: GLM $0.0011 / $0.0011; Qwen $0.0011 / $0.0011; DeepSeek off-peak $0.0012 / $0.0011.
+**Cost per question:** helper $0.00025 (OpenRouter) on every full-pipeline question. The router role does not run in the BIRD evaluation, so it costs nothing here. Writers, full / zero-shot: GLM $0.0011 / $0.0011; Qwen $0.0011 / $0.0011; DeepSeek off-peak $0.0012 / $0.0011.
 
 **Primary writer** (tuning, held-out and the ablations C, D, A2 on the 300): DeepSeek, because its account has the most headroom.
 
 | Step | Questions | OpenRouter | Novita | DeepSeek off-peak |
 |---|---|---|---|---|
-| Pilot, 3 writers | 3 x 20 | $0.02 | $0.04 | $0.02 |
-| Tuning, DeepSeek, max 8 rounds | 8 x 200 | $0.43 | n/a | $1.88 |
-| Held-out checkpoints, max 3 | 3 x 100 | $0.08 | n/a | $0.35 |
-| Full sqAI, each writer | 3 x 1,534 | $1.22 | $3.41 | $1.80 |
+| Pilot, 3 writers | 3 x 20 | $0.01 | $0.04 | $0.02 |
+| Tuning, DeepSeek, max 8 rounds | 8 x 200 | $0.40 | n/a | $1.88 |
+| Held-out checkpoints, max 3 | 3 x 100 | $0.07 | n/a | $0.35 |
+| Full sqAI, each writer | 3 x 1,534 | $1.14 | $3.41 | $1.80 |
 | Zero-shot, each writer | 3 x 1,534 | n/a | $3.36 | $1.75 |
-| C, D, A2 on the 300 (DeepSeek) | 900 | $0.16 | n/a | $1.08 |
-| **Total** | | **$1.91** | **$6.81** | **$6.89** |
-| **Reserve** (OpenRouter at $5) | | **$3.09** | **$3.19** | **$3.11** |
+| C, D, A2 on the 300 (DeepSeek) | 900 | $0.15 | n/a | $1.08 |
+| **Total** | | **$1.77** | **$6.81** | **$6.89** |
+| **Reserve** (OpenRouter at $5) | | **$3.23** | **$3.19** | **$3.11** |
 
-About $15.60 in all. The helper estimate assumes short Gemma outputs; at double the output it is still under $3.50. If GLM's thinking cannot be switched off, GLM costs about $6.21 instead of $3.43 and Novita rises to about $9.59, with almost no reserve.
+About $15.50 in all. If DeepInfra rejects low reasoning and gpt-oss runs at its default (about 1k reasoning tokens per call), the helper rises to about $4.20 and the total to about $17.90; still inside budget. If GLM's thinking cannot be switched off, GLM costs about $6.21 instead of $3.43 and Novita rises to about $9.59, with almost no reserve.
 
 **Blunt verdict.** It fits with roughly 30% reserve on Novita and DeepSeek, but only if every DeepSeek run is off-peak (peak doubles DeepSeek to about $13.79, which does not fit), and GLM's thinking really turns off.
 
@@ -299,8 +298,8 @@ About $15.60 in all. The helper estimate assumes short Gemma outputs; at double 
 - Pourreza, M. et al. (2025a) 'CHASE-SQL: Multi-path reasoning and preference optimized candidate selection in text-to-SQL', in *International Conference on Learning Representations (ICLR 2025)*. https://proceedings.iclr.cc/paper_files/paper/2025/hash/974ff7b5bf08dbf9400b5d599a39c77f-Abstract-Conference.html
 - Pourreza, M. et al. (2025b) 'Reasoning-SQL: Reinforcement learning with SQL tailored partial rewards for reasoning-enhanced text-to-SQL', in *Conference on Language Modeling (COLM 2025)*. https://research.google/pubs/reasoning-sql-reinforcement-learning-with-partial-rewards-for-reasoning-enhanced-text-to-sql/ (arXiv:2503.23157)
 - Xie, X., Xu, G., Zhao, L. and Guo, R. (2025) 'OpenSearch-SQL: Enhancing text-to-SQL with dynamic few-shot and consistency alignment', *Proceedings of the ACM on Management of Data (SIGMOD 2025)*. doi:10.1145/3725330
-- OpenRouter Gemma 3 12B providers: https://openrouter.ai/google/gemma-3-12b-it/providers ; provider routing: https://openrouter.ai/docs/guides/routing/provider-selection
-- DeepInfra Gemma 3 12B IT (bf16, function calling, JSON): https://deepinfra.com/google/gemma-3-12b-it
+- OpenRouter gpt-oss-20b providers: https://openrouter.ai/openai/gpt-oss-20b/providers ; provider routing: https://openrouter.ai/docs/guides/routing/provider-selection ; reasoning tokens: https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+- DeepInfra gpt-oss-20b (bf16, function calling, JSON): https://deepinfra.com/openai/gpt-oss-20b
 - Groq deprecations: https://console.groq.com/docs/deprecations
 - Groq rate limits: https://console.groq.com/docs/rate-limits
 - Novita pricing: https://novita.ai/pricing ; model pages https://novita.ai/models/model-detail/openai-gpt-oss-120b and https://novita.ai/models/model-detail/meta-llama-llama-3.3-70b-instruct

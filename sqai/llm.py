@@ -23,12 +23,14 @@ PROVIDERS = {
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", None),
     # Pin one host and precision so the paper can report them; fail
     # rather than fall back to another host or drop a parameter.
-    # shortcut: every OpenRouter model is pinned to DeepInfra bf16.
+    # shortcut: assumes the OpenRouter model is the gpt-oss-20b helper
+    # (DeepInfra, bf16, low reasoning); change this if another is used.
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
                    {"provider": {"order": ["deepinfra"],
                                  "quantizations": ["bf16"],
                                  "allow_fallbacks": False,
-                                 "require_parameters": True}}),
+                                 "require_parameters": True},
+                    "reasoning": {"effort": "low"}}),
 }
 
 # Requested model per role, kept so run logs can record the configuration.
