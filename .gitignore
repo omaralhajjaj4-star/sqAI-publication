@@ -1,5 +1,6 @@
 # Secrets: real keys live in .env and never get committed
 .env
+*.env
 
 # Python caches, build metadata and virtual environments
 __pycache__/
@@ -13,6 +14,9 @@ results/
 langsmith_export/
 test_analysis/
 *.ipynb
+
+# BIRD dev set (SQLite DBs, ~1.4 GB) is downloaded locally, never committed
+data/bird/
 
 # OS and Office noise
 .DS_Store
