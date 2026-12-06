@@ -1,7 +1,7 @@
 # Action plan: evaluating sqAI on BIRD
 
 Status: plan only, no code written yet. Facts checked on 6 December 2026; sources at the end.
-Revision 6 (6 Dec 2026, sections 7–8): three writers (GLM 5.3 Flash, DeepSeek V4.1 Flash, Qwen3.8 Flash), Gemma 3 12B helper via OpenRouter pinned to DeepInfra bf16.
+Revision 6 (6 Dec 2026, sections 7–8): three writers (GLM 5.3 Flash, DeepSeek V4.1 Flash, Qwen3.8 Flash); Gemma 3 12B selector and validator, gpt-oss-20b router, both via OpenRouter pinned to DeepInfra bf16.
 Revision 2: PostgreSQL / Mini-Dev route dropped. The evaluation now follows the standard BIRD protocol on the original SQLite files.
 
 ## 1. The protocol in one paragraph
@@ -92,7 +92,7 @@ Plain meanings: **EX** = predicted rows match the gold rows. **VES / R-VES** = E
 | `sqai/sql_agents.py` | Use `database.py` instead of the global Postgres `db` and `call_mcp_tool`. Delete the restricted `eval()` on MCP output (rows now come back as Python tuples). Retry cap becomes one constant `MAX_RETRIES`; remove the double `retry_count` increment on writer exceptions. Bridge-table search uses SQLite foreign keys (works the same through SQLAlchemy). |
 | `sqai/state.py` | Add `db_id` and `evidence`. |
 | `sqai/prompts.py` | `SQL_PROMPT` gets an `{evidence}` slot and says "SQLite dialect". Validator prompt says "SQLite query plan" instead of Postgres EXPLAIN. |
-| `sqai/llm.py` | Done 6 Dec 2026: one model per role from `.env` (`SQAI_ROUTER_MODEL`, `SQAI_WRITER_MODEL`, `SQAI_VALIDATOR_MODEL`, `SQAI_CODER_MODEL`, format `provider:model`). No hardcoded IDs (section 7). |
+| `sqai/llm.py` | Done 6 Dec 2026: one model per role from `.env` (`SQAI_ROUTER_MODEL`, `SQAI_SELECTOR_MODEL`, `SQAI_WRITER_MODEL`, `SQAI_VALIDATOR_MODEL`, `SQAI_CODER_MODEL`, format `provider:model`). No hardcoded IDs (section 7). |
 | `sqai/graph.py` | Add `sql_graph`: schema_selector → sql_writer → executor (retry loop) → END. Same nodes; no supervisor, EDA or dashboard. |
 | `evaluation/bird_run.py` | CLI: `python -m evaluation.bird_run --condition full --limit 20`. Runs dev questions through `sql_graph`, writes `predict_dev.json` in the official format (`sql\t----- bird -----\tdb_id`) plus a per-question log. Resumable after a crash. Small thread pool to run several questions at once. |
 | `evaluation/bird_baseline.py` | Zero-shot baseline: one LLM call, same model, full schema, evidence, no selector, validator or retries. |
@@ -184,7 +184,8 @@ Budget: $10 Novita, $10 DeepSeek, plus a small OpenRouter top-up for the helper.
 
 | Role | Model | Provider | Price in / out per 1M | Tools + structured output |
 |---|---|---|---|---|
-| Helper: supervisor (GUI only), schema selector, SQL validator | `google/gemma-3-12b-it`, pinned to DeepInfra, bf16, no fallbacks | OpenRouter | $0.05 / $0.15 | DeepInfra lists function calling and JSON for this model; not yet tested through OpenRouter |
+| Router (supervisor, GUI only, not in the BIRD runs) | `openai/gpt-oss-20b`, pinned to DeepInfra, bf16, default reasoning effort | OpenRouter | $0.03 / $0.14 | DeepInfra lists function calling and JSON; not yet tested through OpenRouter |
+| Helper: schema selector, SQL validator | `google/gemma-3-12b-it`, pinned to DeepInfra, bf16, no fallbacks | OpenRouter | $0.05 / $0.15 | DeepInfra lists function calling and JSON for this model; not yet tested through OpenRouter |
 | Writer 1 | `zai-org/glm-5.3-flash`, thinking off if supported | Novita | $0.15 / $0.50 | Both listed |
 | Writer 2 | `deepseek-flash` (V4.1-Flash-1017), thinking off, off-peak only | DeepSeek | $0.15 / $0.60 off-peak ($0.30 / $1.20 peak) | Tool calls and JSON listed |
 | Writer 3 | `qwen/qwen3.8-flash`, thinking off | Novita | $0.15 / $0.47 | Both listed |
@@ -201,7 +202,8 @@ Budget: $10 Novita, $10 DeepSeek, plus a small OpenRouter top-up for the helper.
 **Model settings (fixes criticism 3).** One line per role in `.env`, format `provider:model`:
 
 ```
-SQAI_ROUTER_MODEL=openrouter:google/gemma-3-12b-it
+SQAI_ROUTER_MODEL=openrouter:openai/gpt-oss-20b
+SQAI_SELECTOR_MODEL=openrouter:google/gemma-3-12b-it
 SQAI_VALIDATOR_MODEL=openrouter:google/gemma-3-12b-it
 SQAI_WRITER_MODEL=deepseek:deepseek-flash
 SQAI_CODER_MODEL=novita:qwen/qwen3.8-flash
@@ -209,7 +211,7 @@ SQAI_CODER_MODEL=novita:qwen/qwen3.8-flash
 
 Writer values: `novita:zai-org/glm-5.3-flash`, `deepseek:deepseek-flash`, `novita:qwen/qwen3.8-flash`. `llm.py` turns each line into a temperature-0 model; all three providers speak the OpenAI API, so each is a base URL, a key (`OPENROUTER_API_KEY`, `NOVITA_API_KEY`, `DEEPSEEK_API_KEY`) and fields sent on every call (thinking off for the writers, the host pin for OpenRouter). No model name is written in code.
 
-**Provenance.** The BIRD runner writes `manifest.json` per run (git commit, dev hash, the four model settings, temperature, `MAX_RETRIES`) and stores, on every result row, the model name the API actually returned (`response_metadata["model_name"]`). DeepSeek has already moved `deepseek-v4-flash` onto V4.1-Flash behind the same name, so this matters.
+**Provenance.** The BIRD runner writes `manifest.json` per run (git commit, dev hash, the five model settings, temperature, `MAX_RETRIES`) and stores, on every result row, the model name the API actually returned (`response_metadata["model_name"]`). DeepSeek has already moved `deepseek-v4-flash` onto V4.1-Flash behind the same name, so this matters.
 
 **Must check in the pilot:** every writer returns parseable tool calls (more than about 5% failures means a prompt or method fix before tuning); GLM thinking really off; Gemma returns valid tool calls and JSON through the pinned route (a refusal from `require_parameters` means DeepInfra does not support that parameter); the selector's table recall.
 
@@ -221,7 +223,7 @@ Writer values: `novita:zai-org/glm-5.3-flash`, `deepseek:deepseek-flash`, `novit
 
 **Tokens per call (estimate):** selector 1.5k in / 0.15k out; validator 1.5k in / 0.3k out (Gemma does not reason); writer 4k in / 0.4k out (thinking off); zero-shot 6k in / 0.4k out.
 
-**Cost per question:** helper $0.00027 (OpenRouter) on every full-pipeline question. Writers, full / zero-shot: GLM $0.0011 / $0.0011; Qwen $0.0011 / $0.0011; DeepSeek off-peak $0.0012 / $0.0011.
+**Cost per question:** helper $0.00027 (OpenRouter) on every full-pipeline question. The gpt-oss-20b router does not run in the BIRD evaluation, so it costs nothing here (GUI use only, fractions of a cent per request). Writers, full / zero-shot: GLM $0.0011 / $0.0011; Qwen $0.0011 / $0.0011; DeepSeek off-peak $0.0012 / $0.0011.
 
 **Primary writer** (tuning, held-out and the ablations C, D, A2 on the 300): DeepSeek, because its account has the most headroom.
 

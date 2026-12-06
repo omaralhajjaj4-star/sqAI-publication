@@ -1,6 +1,6 @@
 from langchain_community.utilities import SQLDatabase
 from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
-from sqai.llm import router_llm, writer_llm, validator_llm
+from sqai.llm import selector_llm, writer_llm, validator_llm
 from sqai.prompts import SCHEMA_SELECTOR_PROMPT, SQL_PROMPT, SQL_VALIDATION_PROMPT
 from sqai.state import AgentState
 from langchain_core.messages import AIMessage
@@ -48,7 +48,7 @@ class ExecutorValidation(BaseModel):
 
 # Build chains once because only their inputs change.
 schema_selector_prompt = ChatPromptTemplate.from_template(SCHEMA_SELECTOR_PROMPT)
-schema_selector_llm = router_llm.with_structured_output(
+schema_selector_llm = selector_llm.with_structured_output(
     SchemaSelection, method="function_calling")
 schema_selector_chain = schema_selector_prompt | schema_selector_llm
 

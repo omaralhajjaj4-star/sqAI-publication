@@ -34,6 +34,7 @@ PROVIDERS = {
 # Requested model per role, kept so run logs can record the configuration.
 MODELS = {
     "router": os.environ["SQAI_ROUTER_MODEL"],
+    "selector": os.environ["SQAI_SELECTOR_MODEL"],
     "writer": os.environ["SQAI_WRITER_MODEL"],
     "validator": os.environ["SQAI_VALIDATOR_MODEL"],
     "coder": os.environ["SQAI_CODER_MODEL"],
@@ -56,8 +57,11 @@ def make_llm(setting: str):
         extra_body=extra_body)
 
 
-# Supervisor and schema selector: small, cheap routing jobs.
+# Supervisor: routes GUI requests (not used in the BIRD runs).
 router_llm = make_llm(MODELS["router"])
+
+# Schema selector: picks the tables the writer sees.
+selector_llm = make_llm(MODELS["selector"])
 
 # SQL writer: the model the evaluation compares.
 writer_llm = make_llm(MODELS["writer"])
