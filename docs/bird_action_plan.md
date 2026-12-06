@@ -67,6 +67,16 @@ Venues: only BIRD (NeurIPS 2023) and MAC-SQL (COLING 2025) were confirmed on pub
 | `evaluation/bird_score.py` | Calls the official `evaluation.py` unchanged, then adds confidence intervals, McNemar tests and the diagnostics in section 6. |
 | `evaluation/official/` | Copy of BIRD's `evaluation.py`, untouched, with its source URL and licence noted. |
 
+**Wiring to many databases (11 dev, 6 train).** sqAI never holds a connection to "the" database. Every BIRD question already carries its database name (`db_id`, for example `california_schools`) in the JSON. The path is:
+
+1. The runner reads one question and puts `db_id` and `evidence` into the graph state, with the folder for the split (`SQAI_DB_ROOT`, e.g. `data/bird/dev_20240627/dev_databases` or `data/bird/train/train_databases`).
+2. `database.get_db(db_id)` opens `<root>/<db_id>/<db_id>.sqlite` read-only and caches it, so each of the 11 files is opened once per run, not once per question.
+3. Schema selector: lists that database's tables from `get_db(db_id)` and picks the relevant ones; bridge tables come from that file's foreign keys.
+4. SQL writer: gets the scoped schema of that database only.
+5. Executor: `explain(sql, db_id)` and `run_query(sql, db_id)` hit the same file.
+
+Minimum code change: the module-level `db` in `sql_agents.py` becomes `get_db(state["db_id"])` in the three nodes that use it; nothing else in the agents changes. Train and dev use the same code; only `SQAI_DB_ROOT` differs. Parallel workers are safe because each opens its own read-only connection.
+
 The three near-identical `eval_sql_*.py` scripts are replaced by the one CLI. The Streamlit GUI keeps working by pointing it at any `.sqlite` file.
 
 **Why skip the supervisor in evaluation:** every BIRD question is a SQL question. If the supervisor asks a clarifying question, no SQL comes out and the item scores 0 for a reason that has nothing to do with SQL quality. State this in the method section.
