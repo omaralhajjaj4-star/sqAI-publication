@@ -1,158 +1,152 @@
-from langchain_core.prompts import ChatPromptTemplate
-from sqai.database import explain, get_db, run_query
-from sqai.llm import selector_llm, writer_llm, validator_llm
-from sqai.prompts import SCHEMA_SELECTOR_PROMPT, SQL_PROMPT, SQL_VALIDATION_PROMPT
-from sqai.state import AgentState
-from langchain_core.messages import AIMessage
-from pydantic import BaseModel, Field
-from typing import Literal
-import traceback
+"""The three SQL agents: schema selector, SQL writer and executor.
+
+Model-output problems (no tool call, invalid JSON) and SQL errors become
+a retry with the reason fed back to the writer. API errors (bad key,
+no credit, provider down) are not caught here, so the runner sees them.
+"""
+
 import logging
-import pandas as pd
+import sqlite3
+from typing import Literal
+
+from langchain_core.exceptions import OutputParserException
+from langchain_core.prompts import ChatPromptTemplate
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import inspect as sqla_inspect
 
-# Failed attempts allowed before giving up (so one retry).
-MAX_RETRIES = 2
+from sqai.database import explain, get_db, run_query
+from sqai.llm import selector_llm, validator_llm, writer_llm
+from sqai.prompts import (SCHEMA_SELECTOR_PROMPT, SQL_PROMPT,
+                          SQL_VALIDATION_PROMPT)
+from sqai.state import AgentState
+
+# Total writer attempts per question, so at most one retry.
+MAX_ATTEMPTS = 2
+
+# Errors that mean the model answered badly, not that the API failed.
+MALFORMED_OUTPUT = (OutputParserException, ValidationError)
+# Errors SQLite raises for a bad query, a timeout or a write attempt.
+SQL_ERRORS = (sqlite3.Error, sqlite3.Warning)
 
 
-# Validate the SQL writer's structured response.
 class SQLWriterOutput(BaseModel):
-    sql_code: str = Field(description="SQL code output with no explaination")
+    """Structured answer from the SQL writer."""
+
+    sql_code: str = Field(description="SQL code output with no explanation")
     reason: str = Field(min_length=1,
-                        description="Explaination of SQL code generated")
+                        description="Explanation of the SQL code generated")
 
 
-# Return only valid table names from schema selection.
 class SchemaSelection(BaseModel):
+    """Structured answer from the schema selector."""
+
     relevant_tables: list[str] = Field(
         description="Table names needed to answer the user's question, "
                     "selected from the full list of available tables.")
 
 
-# Give validation failures to the writer on retries.
 class ExecutorValidation(BaseModel):
+    """Structured verdict from the validator, fed back on a retry."""
+
     is_valid: bool = Field(description="Is the written SQL query valid")
-    failure_type: Literal["syntax", "speed", "semantic"] = Field(description="the type of failure in the SQL query")
-    reason: str = Field(description="Specific explanation of why validation failed, or brief confirmation if passed. This is fed back to sql_writer as correction context on retry, so it must be concrete and actionable, not just a repeat of the failure_type label.")
+    failure_type: Literal["syntax", "speed", "semantic"] = Field(
+        description="the type of failure in the SQL query")
+    reason: str = Field(
+        description="Specific explanation of why validation failed, or "
+                    "brief confirmation if passed. This is fed back to "
+                    "sql_writer as correction context on retry, so it must "
+                    "be concrete and actionable, not just a repeat of the "
+                    "failure_type label.")
+
+
+def _structured_chain(template: str, llm, schema):
+    """Build a prompt-to-model chain that returns a pydantic object."""
+    return ChatPromptTemplate.from_template(template) | (
+        llm.with_structured_output(schema, method="function_calling"))
 
 
 # Build chains once because only their inputs change.
-schema_selector_prompt = ChatPromptTemplate.from_template(SCHEMA_SELECTOR_PROMPT)
-schema_selector_llm = selector_llm.with_structured_output(
-    SchemaSelection, method="function_calling")
-schema_selector_chain = schema_selector_prompt | schema_selector_llm
-
-def _add_bridge_tables(db, selected: list[str],
-                       available: list[str]) -> list[str]:
-    """Add any table that joins two selected tables via foreign keys.
-
-    The selector LLM often picks the tables a question names but misses
-    the junction between them (e.g. customers + transactions without
-    accounts), which leaves the writer with no join path.
-    """
-    inspector = sqla_inspect(db._engine)
-    # Treat foreign-key links as an undirected graph.
-    neighbors = {t: set() for t in available}
-    for table in available:
-        for fk in inspector.get_foreign_keys(table):
-            referred = fk.get("referred_table")
-            if referred in neighbors:
-                neighbors[table].add(referred)
-                neighbors[referred].add(table)
-
-    chosen = set(selected) & set(available)
-    for table in available:
-        if table not in chosen and len(neighbors[table] & chosen) >= 2:
-            chosen.add(table)
-    return [t for t in available if t in chosen]
+selector_chain = _structured_chain(
+    SCHEMA_SELECTOR_PROMPT, selector_llm, SchemaSelection)
+writer_chain = _structured_chain(SQL_PROMPT, writer_llm, SQLWriterOutput)
+validator_chain = _structured_chain(
+    SQL_VALIDATION_PROMPT, validator_llm, ExecutorValidation)
 
 
-# Select the tables needed for the user's query.
+def _invoke(chain, inputs: dict):
+    """Run a structured chain; a reply with no tool call is malformed."""
+    result = chain.invoke(inputs)
+    if result is None:
+        raise OutputParserException("The model returned no tool call.")
+    return result
+
+
 def schema_selector_node(state: AgentState) -> AgentState:
     """Scope the schema to the tables this question needs.
 
-    A smaller schema keeps the writer focused; on any failure we
-    fall back to the full schema so the pipeline keeps running.
+    A smaller schema keeps the writer focused; if the selector's answer
+    is malformed or empty, the writer gets the full schema instead.
     """
-    # Use the resolved query when a clarification preceded this run.
-    user_query = state.get("nl_query") or state["messages"][-1].content
-
-    # Read available table names from this question's database.
     db = get_db(state["db_id"])
-    available_tables = db.get_usable_table_names()
+    available = db.get_usable_table_names()
+    tables = available
 
     # Ablation: skip selection and give the writer the full schema.
-    if not state.get("use_selector", True):
-        state["schema_metadata"] = {
-            "scoped_schema": db.get_table_info(),
-            "tables": available_tables,
-        }
-        return state
-
-    try:
-        result = schema_selector_chain.invoke({
-            "available_tables": ", ".join(available_tables),
-            "query": user_query,
-            "evidence": state.get("evidence", ""),
-        })
-        # Add missing junction tables before scoping the schema.
-        selected_tables = _add_bridge_tables(
-            db, result.relevant_tables, available_tables)
-        # Reject invented table names during schema lookup.
-        scoped_schema = db.get_table_info(table_names=selected_tables)
-    except Exception as e:
-        # Use the full schema if table selection fails.
-        logging.warning(
-            "Schema selector failed, falling back to full schema: %s", e)
-        scoped_schema = db.get_table_info()
-        selected_tables = available_tables
+    if state.get("use_selector", True):
+        try:
+            result = _invoke(selector_chain, {
+                "available_tables": ", ".join(available),
+                "query": state["question"],
+                "evidence": state.get("evidence", ""),
+            })
+            # Keep real table names only, then add any table that joins
+            # two picked tables by foreign keys: the selector often names
+            # both ends of a join but misses the junction between them.
+            chosen = set(result.relevant_tables) & set(available)
+            inspector = sqla_inspect(db._engine)
+            links = {t: set() for t in available}
+            for table in available:
+                for fk in inspector.get_foreign_keys(table):
+                    if fk.get("referred_table") in links:
+                        links[table].add(fk["referred_table"])
+                        links[fk["referred_table"]].add(table)
+            for table in available:
+                if len(links[table] & chosen) >= 2:
+                    chosen.add(table)
+            picked = [t for t in available if t in chosen]
+            if picked:
+                tables = picked
+            else:
+                logging.warning("Selector picked no real table; "
+                                "using the full schema.")
+        except MALFORMED_OUTPUT as e:
+            logging.warning("Selector output malformed (%s); "
+                            "using the full schema.", e)
 
     state["schema_metadata"] = {
-        "scoped_schema": scoped_schema,
-        "tables": selected_tables,
+        "scoped_schema": db.get_table_info(table_names=tables),
+        "tables": tables,
     }
     return state
 
 
 def sql_writer_node(state: AgentState) -> AgentState:
-    """Turn the user's question into one SQL query, self-correcting
-    from the previous error on a retry."""
-    # Use the resolved query when a clarification preceded this run.
-    user_query = state.get("nl_query") or state["messages"][-1].content
-
-    # Reuse the scoped schema the selector already chose.
-    schema = state["schema_metadata"]["scoped_schema"]
-
-    # Put the schema and question in their correct prompt roles.
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", SQL_PROMPT),
-        ("human", "{user_query}"),
-    ])
-
-    # Constrain the writer to the response schema.
-    structured_llm = writer_llm.with_structured_output(SQLWriterOutput, method="function_calling")
-    sql_chain = prompt | structured_llm
-
+    """Write one SQL query, using the last error on a retry."""
     try:
-        # Include the failed SQL and error when retrying.
-        result = sql_chain.invoke({
-            "schema": schema,
-            "user_query": user_query,
+        result = _invoke(writer_chain, {
+            "schema": state["schema_metadata"]["scoped_schema"],
+            "user_query": state["question"],
             "evidence": state.get("evidence", ""),
             "previous_sql": state.get("sql_query") or "",
             "previous_error": state.get("sql_error") or "",
         })
-        # Save the query and clear any previous error.
-        state["sql_query"] = result.sql_code or ""
+        state["sql_query"] = result.sql_code
         state["sql_reasoning"] = result.reason
-        state["nl_query"] = user_query
         state["sql_error"] = None
-    except Exception as e:
-        # Record the failure; the executor counts it as one retry.
-        traceback.print_exc()
+    except MALFORMED_OUTPUT as e:
+        # The executor counts this as a failed attempt.
         state["sql_query"] = None
-        state["sql_error"] = str(e)
-
+        state["sql_error"] = f"Writer output malformed: {e}"
     return state
 
 
@@ -160,10 +154,6 @@ def _fail(state: AgentState, reason: str) -> AgentState:
     """Record a failed attempt so the writer can retry with the reason."""
     state["sql_error"] = reason
     state["retry_count"] = state.get("retry_count", 0) + 1
-    if state["retry_count"] >= MAX_RETRIES:
-        state["messages"] = [AIMessage(
-            content="I couldn't write a working query for that after a "
-                    f"few attempts. Last issue: {reason}")]
     return state
 
 
@@ -172,47 +162,36 @@ def executor_node(state: AgentState) -> AgentState:
 
     The SQL gets SQLite's EXPLAIN QUERY PLAN (an invalid query fails
     here), an LLM verdict on plan and semantics, and only then runs.
-    Every failure is recorded as a retryable sql_error so the graph
-    never crashes.
     """
-    db_id = state["db_id"]
-    # Whole-body guard so any failure becomes a retry, not a crash.
+    sql, db_id = state.get("sql_query"), state["db_id"]
+    if not sql:
+        return _fail(state, state.get("sql_error") or "No SQL written.")
     try:
-        if not state.get("sql_query"):
-            return _fail(state, state.get("sql_error") or "No SQL written.")
-        explain_output = explain(state["sql_query"], db_id)
-
-        # Ablation: skip the LLM verdict and retry on errors only.
+        plan = explain(sql, db_id)
+        # Ablation: skip the LLM verdict and retry on SQL errors only.
         if state.get("use_validator", True):
-            # Judge plan efficiency and semantic match in one call.
-            validation_prompt = ChatPromptTemplate.from_template(
-                SQL_VALIDATION_PROMPT)
-            validation_chain = validation_prompt | validator_llm.with_structured_output(
-                ExecutorValidation, method="function_calling")
-            result = validation_chain.invoke({
-                "sql": state["sql_query"],
-                "nl_query": state["nl_query"],
+            verdict = _invoke(validator_chain, {
+                "sql": sql,
+                "nl_query": state["question"],
                 "evidence": state.get("evidence", ""),
-                "explain_output": explain_output,
+                "explain_output": plan,
             })
-            if not result.is_valid:
-                # Return validation feedback to the SQL writer.
-                return _fail(state, result.reason)
-
-        # Run the validated query against the read-only database.
-        rows, columns = run_query(state["sql_query"], db_id)
-        state["sql_result"] = pd.DataFrame(rows, columns=columns)
+            if not verdict.is_valid:
+                return _fail(state, verdict.reason)
+        state["sql_result"] = run_query(sql, db_id)
         state["sql_error"] = None
-        return state
-    except Exception as e:
-        return _fail(state, f"{type(e).__name__}: {e}")
+    except SQL_ERRORS as e:
+        return _fail(state, f"SQLite error: {e}")
+    except MALFORMED_OUTPUT as e:
+        # Same as before the clean-up: a broken verdict costs one attempt.
+        return _fail(state, f"Validator output malformed: {e}")
+    return state
 
 
 def route_after_executor(state: AgentState) -> str:
-    """Route the executor's outcome: the run succeeded, the retry
-    cap is spent, or try the writer again."""
+    """Route the executor's outcome: success, give up, or retry."""
     if state.get("sql_result") is not None:
         return "success"
-    if state.get("retry_count", 0) >= MAX_RETRIES:
+    if state.get("retry_count", 0) >= MAX_ATTEMPTS:
         return "end"
     return "retry"

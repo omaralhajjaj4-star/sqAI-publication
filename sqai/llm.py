@@ -2,7 +2,7 @@
 
 No model name is written in code. Each role reads a variable of the
 form provider:model, for example
-SQAI_WRITER_MODEL=novita:meta-llama/llama-3.3-70b-instruct
+SQAI_WRITER_MODEL=deepseek:deepseek-flash
 """
 
 import os
@@ -12,6 +12,11 @@ from langchain.chat_models import init_chat_model
 
 load_dotenv()
 
+# Sampling settings shared by every role, logged in each run manifest.
+TEMPERATURE = 0
+# Caps runaway answers (one pilot call ran to 16,384 tokens).
+MAX_TOKENS = 2048
+
 # All providers speak the OpenAI API: an address, a key, and extra
 # fields sent with every request.
 PROVIDERS = {
@@ -20,7 +25,6 @@ PROVIDERS = {
                {"enable_thinking": False}),
     "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY",
                  {"thinking": {"type": "disabled"}}),
-    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", None),
     # Pin one host and precision so the paper can report them; fail
     # rather than fall back to another host or drop a parameter.
     # shortcut: assumes the OpenRouter model is the gpt-oss-20b helper
@@ -42,37 +46,45 @@ PROVIDERS = {
                            "reasoning": {"effort": "none"}}),
 }
 
+
+def read_setting(name: str) -> str:
+    """Return a required .env value, or stop with a clear message."""
+    value = os.getenv(name)
+    if not value:
+        raise SystemExit(f"{name} is not set; copy it from .env.example "
+                         "into .env.")
+    return value
+
+
 # Requested model per role, kept so run logs can record the configuration.
 MODELS = {
-    "router": os.environ["SQAI_ROUTER_MODEL"],
-    "selector": os.environ["SQAI_SELECTOR_MODEL"],
-    "writer": os.environ["SQAI_WRITER_MODEL"],
-    "validator": os.environ["SQAI_VALIDATOR_MODEL"],
-    "coder": os.environ["SQAI_CODER_MODEL"],
+    "selector": read_setting("SQAI_SELECTOR_MODEL"),
+    "writer": read_setting("SQAI_WRITER_MODEL"),
+    "validator": read_setting("SQAI_VALIDATOR_MODEL"),
 }
 
 
 def make_llm(setting: str):
-    """Return a temperature-0 chat model for a provider:model string."""
-    provider, model = setting.split(":", 1)
-    if provider not in PROVIDERS:
-        raise ValueError(f"Unknown provider '{provider}' in '{setting}'")
+    """Return a chat model for a provider:model string."""
+    provider, _, model = setting.partition(":")
+    if provider not in PROVIDERS or not model:
+        raise SystemExit(f"Bad model setting '{setting}'; expected "
+                         f"provider:model with provider in {list(PROVIDERS)}")
     base_url, key_name, extra_body = PROVIDERS[provider]
     return init_chat_model(
         model=model,
         model_provider="openai",
         base_url=base_url,
-        api_key=os.environ[key_name],
-        temperature=0,
+        api_key=read_setting(key_name),
+        temperature=TEMPERATURE,
         max_retries=3,
-        extra_body=extra_body,
+        # Sent raw: LangChain renames max_tokens to max_completion_tokens,
+        # which DeepInfra does not list, so pinned calls would fail.
+        extra_body={**extra_body, "max_tokens": MAX_TOKENS},
         # LangChain sends parallel_tool_calls with structured output, but
         # DeepInfra does not list it, so pinned OpenRouter calls fail.
         disabled_params={"parallel_tool_calls": None})
 
-
-# Supervisor: routes GUI requests (not used in the BIRD runs).
-router_llm = make_llm(MODELS["router"])
 
 # Schema selector: picks the tables the writer sees.
 selector_llm = make_llm(MODELS["selector"])
@@ -82,6 +94,3 @@ writer_llm = make_llm(MODELS["writer"])
 
 # SQL validator: kept separate so it never checks its own SQL.
 validator_llm = make_llm(MODELS["validator"])
-
-# EDA and dashboard agents (GUI only, not part of the BIRD runs).
-coder_llm = make_llm(MODELS["coder"])
