@@ -142,7 +142,6 @@ def _flatten(state: dict, clarification: str, reply: str) -> dict:
         "executed": ran,
         "retry_count": state.get("retry_count", 0),
         "sql_error": state.get("sql_error"),
-        "unanswerable": bool(state.get("unanswerable")),
         "route": state.get("route"),
         "needed_clarification": bool(clarification),
         "clarification_question": clarification,

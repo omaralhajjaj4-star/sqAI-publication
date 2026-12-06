@@ -127,8 +127,6 @@ def render_details(turn: dict) -> None:
         if turn.get("sql_error"):
             st.caption("Last SQL error")
             st.code(turn["sql_error"])
-        if turn.get("unanswerable"):
-            st.caption("The schema could not answer this question.")
 
         if eda.get("column_descriptions"):
             st.caption("Columns")

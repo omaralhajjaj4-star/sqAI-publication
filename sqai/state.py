@@ -29,7 +29,6 @@ class AgentState(TypedDict):
     nl_query: str | None
     pending_query: str | None
     sql_error: str | None
-    unanswerable: bool | None
     retry_count: int
     sql_result: pd.DataFrame | None
 

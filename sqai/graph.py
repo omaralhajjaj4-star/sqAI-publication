@@ -116,5 +116,4 @@ if __name__ == "__main__":
     print("========SQL result========")
     print(result.get("sql_result").head())
     print("REASONING:", result.get("sql_reasoning"))
-    print("UNANSWERABLE:", result.get("unanswerable"))
     print("SELECTED TABLES:", result.get("schema_metadata", {}).get("tables"))

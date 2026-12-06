@@ -30,9 +30,6 @@ class SQLWriterOutput(BaseModel):
     sql_code: str = Field(description="SQL code output with no explaination")
     reason: str = Field(min_length=1,
                         description="Explaination of SQL code generated")
-    unanswerable: bool = Field(default=False,
-                               description="""True only if the schema genuinely lacks the tables
-    or relationships needed to answer this question, not for ambiguous or difficult questions""")
 
 
 # Return only valid table names from schema selection.
@@ -147,11 +144,6 @@ def sql_writer_node(state: AgentState) -> AgentState:
         # Save the query and clear any previous error.
         state["sql_query"] = result.sql_code or ""
         state["sql_reasoning"] = result.reason
-        # Treat explicit error responses as unanswerable.
-        state["unanswerable"] = (
-            result.unanswerable
-            or result.sql_code.strip().upper().startswith("ERROR")
-        )
         state["nl_query"] = user_query
         state["sql_error"] = None
     except Exception as e:
@@ -203,14 +195,6 @@ def executor_node(state: AgentState) -> AgentState:
     Every failure is recorded as a retryable sql_error so the graph
     never crashes.
     """
-
-    # Stop when the schema cannot answer the question.
-    if state.get("unanswerable"):
-        state["messages"] = [AIMessage(
-        content="I don't think this dataset can answer that question. "
-                "the schema doesn't have the tables or relationships needed."
-    )]
-        return state
 
     # Whole-body guard so any failure becomes a retry, not a crash.
     try:
@@ -271,11 +255,8 @@ def executor_node(state: AgentState) -> AgentState:
 
 
 def route_after_executor(state: AgentState) -> str:
-    """Route the executor's outcome, mirroring route_after_writer:
-    the run succeeded, the retry cap is spent, or try the writer
-    again."""
-    if state.get("unanswerable"):
-        return "end"
+    """Route the executor's outcome: the run succeeded, the retry
+    cap is spent, or try the writer again."""
     if state.get("sql_result") is not None:
         return "success"
     if state.get("retry_count", 0) >= 2:

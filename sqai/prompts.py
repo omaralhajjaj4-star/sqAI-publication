@@ -130,19 +130,12 @@ Rules:
   (CTE) followed by one final SELECT is allowed; multiple separate
   statements are not.
 - Never invent a table or column name that isn't in the schema.
-- If the question cannot be answered from the given schema (e.g. it
-  references data that isn't in any table), respond instead with
-  exactly: ERROR: question cannot be answered from the given schema.
 - Use explicit JOIN syntax with ON conditions rather than implicit
   joins in the WHERE clause.
 - Output only the raw SQL query — no markdown fences, explanation,
   comments, or trailing commentary. Reasoning is captured separately
   by the structured output schema's reasoning field; this field must
   contain SQL and nothing else.
-- Only set unanswerable to true if the schema genuinely lacks the
-  tables or relationships needed to answer the question. If the
-  question is merely complex or ambiguous but answerable given the
-  schema, attempt to answer it rather than marking it unanswerable.
   - If the previous error says the query aggregated data that should 
   have been returned as individual rows, remove all aggregate functions (SUM, COUNT, AVG, MIN, MAX) 
   and the GROUP BY clause entirely, and select the individual row-level columns instead.
@@ -430,7 +423,6 @@ Score on this rubric:
 
 Score 0.0 without further analysis when any of these hold:
 - sql_query is null or empty.
-- The run's "unanswerable" field is true.
 - sql_query starts with "ERROR" — that is a sentinel the agent emits
   when it gives up, not a query.
 

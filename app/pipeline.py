@@ -109,7 +109,6 @@ def _to_turn(state: dict) -> dict:
         "route": state.get("route"),
         "retry_count": state.get("retry_count"),
         "sql_error": state.get("sql_error"),
-        "unanswerable": state.get("unanswerable"),
         "nl_query": state.get("nl_query"),
     }
 
