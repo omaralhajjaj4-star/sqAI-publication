@@ -1,7 +1,7 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import AIMessage
 from pydantic import BaseModel, Field
-from sqai.llm import llm_3
+from sqai.llm import coder_llm
 from sqai.prompts import EDA_PROMPT
 from sqai.state import AgentState
 import logging
@@ -46,7 +46,7 @@ class EDASummaryOutput(BaseModel):
 
 # Build the chain once because only its inputs change.
 eda_prompt = ChatPromptTemplate.from_template(EDA_PROMPT)
-eda_structured_llm = llm_3.with_structured_output(EDASummaryOutput, method="json_mode")
+eda_structured_llm = coder_llm.with_structured_output(EDASummaryOutput, method="json_mode")
 eda_chain = eda_prompt | eda_structured_llm
 
 

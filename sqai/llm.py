@@ -1,24 +1,55 @@
-from langchain.chat_models import init_chat_model
-from dotenv import load_dotenv
+"""Build one chat model per pipeline role from settings in .env.
+
+No model name is written in code. Each role reads a variable of the
+form provider:model, for example
+SQAI_WRITER_MODEL=novita:meta-llama/llama-3.3-70b-instruct
+"""
+
 import os
+
+from dotenv import load_dotenv
+from langchain.chat_models import init_chat_model
+
 load_dotenv()
 
-# Use a lightweight model for routing and schema selection.
-llm_1 = init_chat_model(
-    model_provider="groq",
-    model="openai/gpt-oss-20b",
-    temperature=0, max_retries=3)
+# Both providers speak the OpenAI API, so only the address and key differ.
+PROVIDERS = {
+    "novita": ("https://api.novita.ai/openai", "NOVITA_API_KEY"),
+    "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY"),
+}
 
-# Use a stronger model to write and validate SQL.
-llm_2 = init_chat_model(
-    model_provider="google_genai",
-    model="gemini-3.5-flash-lite",
-    api_key=os.getenv("GOOGLE_API_KEY"),
-    temperature=0, max_retries=3)
+# Requested model per role, kept so run logs can record the configuration.
+MODELS = {
+    "router": os.environ["SQAI_ROUTER_MODEL"],
+    "writer": os.environ["SQAI_WRITER_MODEL"],
+    "validator": os.environ["SQAI_VALIDATOR_MODEL"],
+    "coder": os.environ["SQAI_CODER_MODEL"],
+}
 
-# Disable reasoning so the coding model returns valid tool calls.
-llm_3 = init_chat_model(
-    model_provider="groq",
-    model="qwen/qwen3.6-27b",
-    temperature=0, max_retries=3,
-    reasoning_effort="none")
+
+def make_llm(setting: str):
+    """Return a temperature-0 chat model for a provider:model string."""
+    provider, model = setting.split(":", 1)
+    if provider not in PROVIDERS:
+        raise ValueError(f"Unknown provider '{provider}' in '{setting}'")
+    base_url, key_name = PROVIDERS[provider]
+    return init_chat_model(
+        model=model,
+        model_provider="openai",
+        base_url=base_url,
+        api_key=os.environ[key_name],
+        temperature=0,
+        max_retries=3)
+
+
+# Supervisor and schema selector: small, cheap routing jobs.
+router_llm = make_llm(MODELS["router"])
+
+# SQL writer: the model the evaluation compares.
+writer_llm = make_llm(MODELS["writer"])
+
+# SQL validator: kept separate so it never checks its own SQL.
+validator_llm = make_llm(MODELS["validator"])
+
+# EDA and dashboard agents (GUI only, not part of the BIRD runs).
+coder_llm = make_llm(MODELS["coder"])

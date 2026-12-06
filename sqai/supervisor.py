@@ -1,10 +1,9 @@
 from pydantic import BaseModel, Field
 from typing import Literal
 from sqai.state import AgentState
-from langchain_groq import ChatGroq
 import re
 from pathlib import Path
-from sqai.llm import llm_1
+from sqai.llm import router_llm
 from dotenv import load_dotenv
 from sqai.prompts import *
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
@@ -60,7 +59,7 @@ def route_from_supervisor(
 
 
 # Enforce the supervisor's response schema.
-structured_llm = llm_1.with_structured_output(
+structured_llm = router_llm.with_structured_output(
     SupervisorDecision, method="json_mode"
 )
 
@@ -105,7 +104,7 @@ def supervisor_node(state: AgentState) -> dict:
         }
 
     if decision.route == "conversational":
-        reply = llm_1.invoke(
+        reply = router_llm.invoke(
             [SystemMessage(content=CONVERSATIONAL_PROMPT), *recent_history]
         )
         return {"route": decision.route, "wants_dashboard": decision.wants_dashboard, "messages": [reply]}

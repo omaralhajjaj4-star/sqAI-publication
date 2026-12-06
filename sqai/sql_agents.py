@@ -1,6 +1,6 @@
 from langchain_community.utilities import SQLDatabase
 from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
-from sqai.llm import llm_1, llm_2
+from sqai.llm import router_llm, writer_llm, validator_llm
 from sqai.prompts import SCHEMA_SELECTOR_PROMPT, SQL_PROMPT, SQL_VALIDATION_PROMPT
 from sqai.state import AgentState
 from langchain_core.messages import AIMessage
@@ -52,7 +52,8 @@ class ExecutorValidation(BaseModel):
 
 # Build chains once because only their inputs change.
 schema_selector_prompt = ChatPromptTemplate.from_template(SCHEMA_SELECTOR_PROMPT)
-schema_selector_llm = llm_1.with_structured_output(SchemaSelection)
+schema_selector_llm = router_llm.with_structured_output(
+    SchemaSelection, method="function_calling")
 schema_selector_chain = schema_selector_prompt | schema_selector_llm
 
 def _add_bridge_tables(selected: list[str], available: list[str]) -> list[str]:
@@ -156,7 +157,7 @@ def sql_writer_node(state: AgentState) -> AgentState:
     ])
 
     # Constrain the writer to the response schema.
-    structured_llm = llm_2.with_structured_output(SQLWriterOutput, method="function_calling")
+    structured_llm = writer_llm.with_structured_output(SQLWriterOutput, method="function_calling")
     sql_chain = prompt | structured_llm
 
     try:
@@ -253,7 +254,7 @@ def executor_node(state: AgentState) -> AgentState:
         )
         # Judge syntax, plan efficiency, and semantic match in one call.
         validation_prompt = ChatPromptTemplate.from_template(SQL_VALIDATION_PROMPT)
-        validation_chain = validation_prompt | llm_2.with_structured_output(
+        validation_chain = validation_prompt | validator_llm.with_structured_output(
             ExecutorValidation, method="function_calling")
         result = validation_chain.invoke({
             "sql": state["sql_query"],

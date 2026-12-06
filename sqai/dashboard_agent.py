@@ -1,7 +1,7 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import AIMessage
 from pydantic import BaseModel, Field
-from sqai.llm import llm_3
+from sqai.llm import coder_llm
 from sqai.prompts import DASHBOARD_PLAN_PROMPT, DASHBOARD_CODE_PROMPT
 from sqai.state import AgentState
 import json
@@ -38,10 +38,10 @@ class DashboardCodeOutput(BaseModel):
 
 # Build chains once because only their inputs change.
 plan_prompt = ChatPromptTemplate.from_template(DASHBOARD_PLAN_PROMPT)
-plan_chain = plan_prompt | llm_3.with_structured_output(DashboardPlan, method="json_mode")
+plan_chain = plan_prompt | coder_llm.with_structured_output(DashboardPlan, method="json_mode")
 
 code_prompt = ChatPromptTemplate.from_template(DASHBOARD_CODE_PROMPT)
-code_chain = code_prompt | llm_3.with_structured_output(DashboardCodeOutput, method="json_mode")
+code_chain = code_prompt | coder_llm.with_structured_output(DashboardCodeOutput, method="json_mode")
 
 
 def run_sandboxed(df: pd.DataFrame, code: str, timeout: int = 15) -> tuple[list[dict] | None, str | None]:

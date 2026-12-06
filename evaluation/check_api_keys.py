@@ -32,6 +32,14 @@ def build_checks():
         ("DEEPSEEK_API_KEY", "DeepSeek",
          "https://api.deepseek.com/models",
          {"Authorization": "Bearer {key}"}, None),
+        # A 1-token request to the cheapest model sqAI uses proves the
+        # key works and costs a fraction of a cent.
+        ("NOVITA_API_KEY", "Novita",
+         "https://api.novita.ai/openai/v1/chat/completions",
+         {"Authorization": "Bearer {key}",
+          "Content-Type": "application/json"},
+         {"model": "openai/gpt-oss-20b", "max_tokens": 1,
+          "messages": [{"role": "user", "content": "hi"}]}),
         # Z.ai has no documented model-list call, so send a 1-token
         # request to the free GLM flash model instead.
         ("ZAI_API_KEY", "Z.ai (GLM)",
