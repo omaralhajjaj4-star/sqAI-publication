@@ -7,7 +7,7 @@ never used for it.
 ## Rules
 
 - Questions come from BIRD train only (6 databases, cleaned list), picked
-  by `evaluation/sample_tuning_set.py` with seed 42: 300 in total, split
+  by `data_prep/sample_tuning_set.py` with seed 42: 300 in total, split
   into 200 tune (`data/bird_tune_set.json`) and 100 held-out
   (`data/bird_heldout_set.json`). Never look at dev questions or dev
   scores while tuning.

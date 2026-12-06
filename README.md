@@ -22,10 +22,11 @@ app/                  Streamlit GUI
   pipeline.py           Connects the GUI to the graph
   ui_helpers.py         Rendering and export helpers
   views/                Home and chat pages
-evaluation/           LangSmith evaluation harnesses
-data/                 Question set and gold SQL
+data_prep/            Download BIRD and build the question sets
+evaluation/           Scripts that produce the test results
+  results/              Result files (tracked, the evidence for the paper)
+data/                 Tuning and held-out question sets (raw BIRD data is local only)
 docs/                 Architecture and schema diagrams
-results/              Evaluation outputs (gitignored, created on first run)
 ```
 
 ## Setup
@@ -38,7 +39,7 @@ pip install -e .
 cp .env.example .env   # then fill in your keys and DATABASE_URL
 ```
 
-`pip install -e .` registers the `sqai`, `app` and `evaluation` packages so imports work from any folder.
+`pip install -e .` registers the `sqai`, `app`, `evaluation` and `data_prep` packages so imports work from any folder.
 
 ## Running
 
@@ -49,6 +50,12 @@ streamlit run app/main.py
 # Single test question from the command line
 python -m sqai.graph
 
+# Data preparation (run from the repo root)
+python -m data_prep.fetch_bird_dev
+python -m data_prep.fetch_bird_train
+python -m data_prep.sample_tuning_set
+python -m data_prep.sample_ablation_set
+
 # Evaluations (run from the repo root)
 python -m evaluation.eval_sql_gemini
 python -m evaluation.eval_sql_glm
@@ -58,4 +65,4 @@ python -m evaluation.eval_dashboard
 
 ## Data
 
-The current question set (`data/test_questions.xlsx`, `data/gold_sql.sql`, `data/bird_selected_20.csv`) is the 20 BIRD-adapted questions from the dissertation. It will be replaced by the official BIRD dev set.
+The BIRD dev and train data are downloaded into `data/bird/` (gitignored) by the `data_prep` scripts. See `docs/data_sources.md` for sources and hashes. `data/bird_tune_set.json` and `data/bird_heldout_set.json` are the tuning and held-out question sets.

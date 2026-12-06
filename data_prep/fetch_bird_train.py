@@ -17,7 +17,7 @@ requests, so this script:
 Databases are stored one after another, so the cost of fetching one
 depends on its position in the archive, not on its own size.
 
-Run from the repo root: python -m evaluation.fetch_bird_train
+Run from the repo root: python -m data_prep.fetch_bird_train
 """
 
 import hashlib
@@ -29,7 +29,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
-from evaluation.tuning_config import TUNING_DBS
+from data_prep.tuning_config import TUNING_DBS
 
 TRAIN_ZIP_URL = "https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip"
 TRAIN_ZIP_SIZE = 8_919_543_554

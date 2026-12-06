@@ -97,7 +97,7 @@ Plain meanings: **EX** = predicted rows match the gold rows. **VES / R-VES** = E
 | `evaluation/bird_run.py` | CLI: `python -m evaluation.bird_run --condition full --limit 20`. Runs dev questions through `sql_graph`, writes `predict_dev.json` in the official format (`sql\t----- bird -----\tdb_id`) plus a per-question log. Resumable after a crash. Small thread pool to run several questions at once. |
 | `evaluation/bird_baseline.py` | Zero-shot baseline: one LLM call, same model, full schema, evidence, no selector, validator or retries. |
 | `evaluation/bird_score.py` | Calls the official `evaluation.py` unchanged, then adds confidence intervals, McNemar tests and the diagnostics in section 6. |
-| `evaluation/sample_ablation_set.py` | Picks the 300-question ablation subset (section 5) and saves the ids to `data/bird_ablation_set.json`. Run once, commit the json. |
+| `data_prep/sample_ablation_set.py` | Picks the 300-question ablation subset (section 5) and saves the ids to `data/bird_ablation_set.json`. Run once, commit the json. |
 | `evaluation/official/` | Copy of BIRD's `evaluation.py`, untouched, with its source URL and licence noted. |
 
 **Wiring to many databases (11 dev, 6 train).** sqAI never holds a connection to "the" database. Every BIRD question already carries its database name (`db_id`, for example `california_schools`) in the JSON. The path is:

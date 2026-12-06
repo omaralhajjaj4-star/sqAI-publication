@@ -1,4 +1,4 @@
-# Makes the sqai, evaluation and app packages importable from anywhere after `pip install -e .`
+# Makes the sqai, evaluation, data_prep and app packages importable from anywhere after `pip install -e .`
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
@@ -10,4 +10,4 @@ description = "Multi-agent text-to-SQL pipeline with EDA and dashboard generatio
 requires-python = ">=3.11"
 
 [tool.setuptools]
-packages = ["sqai", "evaluation", "app"]
+packages = ["sqai", "evaluation", "data_prep", "app"]

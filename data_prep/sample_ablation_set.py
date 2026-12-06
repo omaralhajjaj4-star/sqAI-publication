@@ -8,7 +8,7 @@ The subset is stratified by database and difficulty: every
 so the subset has the same mix as the full set. Rounding is settled by
 largest remainder so the total is exactly SUBSET_SIZE.
 
-Run after downloading BIRD dev: python -m evaluation.sample_ablation_set
+Run after downloading BIRD dev: python -m data_prep.sample_ablation_set
 """
 
 import json

@@ -8,7 +8,7 @@ The official dev.zip is 346 MB, so it is downloaded whole. The script:
    dev_databases/<db_id>/<db_id>.sqlite;
 4. checks the question counts and that all 11 databases are present.
 
-Run from the repo root: python -m evaluation.fetch_bird_dev
+Run from the repo root: python -m data_prep.fetch_bird_dev
 """
 
 import json
@@ -17,7 +17,7 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
-from evaluation.fetch_bird_train import CHUNK, sha256_of
+from data_prep.fetch_bird_train import CHUNK, sha256_of
 
 DEV_ZIP_URL = "https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip"
 DEV_ZIP_SHA256 = (

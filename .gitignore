@@ -9,8 +9,7 @@ __pycache__/
 .venv/
 venv/
 
-# Evaluation outputs get re-collected in the publication run
-results/
+# Scratch exports; final results live in evaluation/results/ and are tracked
 langsmith_export/
 test_analysis/
 *.ipynb

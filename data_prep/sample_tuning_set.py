@@ -21,9 +21,9 @@ Steps, all driven by one fixed seed:
    tuning.
 
 Questions are identified by their 0-based position in train.json,
-which is pinned by its SHA-256 in evaluation/fetch_bird_train.py.
+which is pinned by its SHA-256 in data_prep/fetch_bird_train.py.
 
-Run after fetch_bird_train: python -m evaluation.sample_tuning_set
+Run after fetch_bird_train: python -m data_prep.sample_tuning_set
 """
 
 import json
@@ -33,8 +33,8 @@ from pathlib import Path
 import sqlglot
 from sqlglot import exp
 
-from evaluation.tuning_config import (HELDOUT_EVERY, POOL_SIZE, SEED,
-                                      TUNING_DBS)
+from data_prep.tuning_config import (HELDOUT_EVERY, POOL_SIZE, SEED,
+                                     TUNING_DBS)
 
 TRAIN_DIR = Path("data/bird/train")
 TUNE_PATH = Path("data/bird_tune_set.json")

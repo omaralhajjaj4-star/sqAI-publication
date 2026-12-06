@@ -24,8 +24,8 @@ DATASET_NAME = "sqai-dashboard-eval"
 # Anchored to this file, the cwd is not reliably the repo root.
 # Question set lives in the repo-level data folder.
 QUESTIONS_FILE = Path(__file__).resolve().parents[1] / "data" / "test_questions.xlsx"
-# Results go to the gitignored results folder.
-EXPORT_DIR = Path(__file__).resolve().parents[1] / "results"
+# Results are tracked in git: they are the evidence for the paper.
+EXPORT_DIR = Path(__file__).resolve().parent / "results"
 
 # Cache generated rows separately from judge scores.
 ROWS_FILE = EXPORT_DIR / "dashboard_rows.csv"
