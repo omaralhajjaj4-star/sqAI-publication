@@ -11,7 +11,7 @@ Run sqAI on the **full BIRD dev set (1,534 questions, 11 SQLite databases)**, **
 
 | Split | Size | Verdict |
 |---|---|---|
-| Train | 9,428 pairs, most of the 95 DBs | Only for fine-tuning. sqAI does no training, so it is not needed. |
+| Train | 9,428 pairs, 69 DBs | No training, but a 150-question slice (6 DBs, ~110 MB of the 8.9 GB zip) is used to tune prompts so dev stays untouched. See `docs/tuning_log.md`. |
 | **Dev** | **1,534 pairs, 11 DBs** | **Use this.** The split published papers report. |
 | Dev-1106 (cleaned, Nov 2025) | dev with refined questions, evidence and SQL | Newer and cleaner, but almost none of the comparison papers use it. Optional second run (see section 9). |
 | Mini-Dev | 500 pairs | A subset. Not what comparable papers report. Dropped. |
