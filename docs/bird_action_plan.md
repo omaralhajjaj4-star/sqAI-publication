@@ -45,7 +45,7 @@ Run sqAI on the **full BIRD dev set (1,534 questions, 11 SQLite databases)**, **
 
 **What this changes in the plan:**
 - Headline runs (full sqAI and zero-shot, both models) stay on the full 1,534.
-- Ablations (no selector, no validator) can run on the CHESS 147 SDS, with precedent, which cuts cost by about a third. Use CHESS's released SDS ids so the subset is the same one other papers used, not a new one.
+- Ablations run on a fixed 300-question subset of dev, not the CHESS 147 SDS (decided 6 Dec 2026; see section 5).
 - Spider as a second benchmark is common, not mandatory. Worth adding if budget allows, because a reviewer may ask whether sqAI generalises beyond BIRD.
 
 Venues: only BIRD (NeurIPS 2023) and MAC-SQL (COLING 2025) were confirmed on publisher pages so far. The rest are cited by arXiv id here; confirm each venue on the publisher page before it goes in the reference list.
@@ -73,7 +73,7 @@ Plain meanings: **EX** = predicted rows match the gold rows. **VES / R-VES** = E
 
 **Rare:** confidence intervals and significance tests (1/8, a 2026 preprint). The plan's CIs and McNemar test go beyond the norm, which helps with criticism 2.
 
-**Gaps a reviewer would flag in sections 5 and 6:**
+**Gaps a reviewer would flag in sections 5 and 6** (fixes 1, 2, 3, 5 and 6 adopted on 6 Dec 2026; VES and Spider stay out, see section 8):
 1. **Wilson CIs assume questions are independent.** They are not: 1,534 questions sit in 11 databases. Use a database-clustered bootstrap (Beskorovainyi, 2026); keep McNemar for paired comparisons and add Holm correction when several are run.
 2. **No error analysis.** Add a hand-labelled sample of wrong answers (e.g. 100) with a gold-error category, labelled by two people with Cohen's kappa (as in GBV-SQL). This also answers the single-judge criticism.
 3. **Ablations on the 147 SDS cannot be put beside MAC-SQL's**, which ran on full dev by difficulty. The SDS has only 12 challenging questions, so per-difficulty ablation numbers on it mean little. Either run ablations on full dev or report SDS ablations overall only.
@@ -97,6 +97,7 @@ Plain meanings: **EX** = predicted rows match the gold rows. **VES / R-VES** = E
 | `evaluation/bird_run.py` | CLI: `python -m evaluation.bird_run --condition full --limit 20`. Runs dev questions through `sql_graph`, writes `predict_dev.json` in the official format (`sql\t----- bird -----\tdb_id`) plus a per-question log. Resumable after a crash. Small thread pool to run several questions at once. |
 | `evaluation/bird_baseline.py` | Zero-shot baseline: one LLM call, same model, full schema, evidence, no selector, validator or retries. |
 | `evaluation/bird_score.py` | Calls the official `evaluation.py` unchanged, then adds confidence intervals, McNemar tests and the diagnostics in section 6. |
+| `evaluation/sample_ablation_set.py` | Picks the 300-question ablation subset (section 5) and saves the ids to `data/bird_ablation_set.json`. Run once, commit the json. |
 | `evaluation/official/` | Copy of BIRD's `evaluation.py`, untouched, with its source URL and licence noted. |
 
 **Wiring to many databases (11 dev, 6 train).** sqAI never holds a connection to "the" database. Every BIRD question already carries its database name (`db_id`, for example `california_schools`) in the JSON. The path is:
@@ -122,37 +123,59 @@ The three near-identical `eval_sql_*.py` scripts are replaced by the one CLI. Th
 - **Official scorer untouched.** EX = 1 if the set of predicted rows equals the set of gold rows (row order and duplicates ignored), 0 on error or timeout.
 - **Timeout:** 30 s, the default in the official script.
 - **Gold sanity check first:** score the gold SQL against itself. A few dev gold queries are known to fail (Beskorovainyi, 2026, reports five); report how many and leave them counted as wrong, the same as everyone else.
-- **Read-only databases:** writes are blocked twice (regex guard and `mode=ro`).
+- **Read-only databases:** writes are blocked by opening every file with `mode=ro`.
 - **Annotation noise:** Jin et al. (2026) show BIRD dev has substantial annotation errors that shift rankings by up to 9 places. Cite as a limitation of the benchmark, not of sqAI.
 
 ## 5. Experimental conditions
 
-Modelled on MAC-SQL's ablation (Wang et al., 2025: full system 59.39 EX, without selector 57.28, without refiner 54.76, GPT-4 alone 46.35), so the numbers sit side by side.
+**Headline runs (full dev, 1,534 questions):**
 
 | # | Condition | Writer | Question it answers |
 |---|---|---|---|
 | A | Full sqAI | Model 1 | Headline result |
-| B | Zero-shot | Model 1 | Does the multi-agent pipeline beat one plain call? |
-| C | sqAI without schema selector (147 SDS) | Model 1 | What does schema selection add? |
-| D | sqAI without validator / retries (147 SDS) | Model 1 | What does validation and self-correction add? |
+| B | Writer alone (zero-shot) | Model 1 | Does the multi-agent pipeline beat one plain call? |
 | E | Full sqAI | Model 2 | Does it hold for another model? |
-| F | Zero-shot | Model 2 | Pipeline gain on model 2 |
+| F | Writer alone (zero-shot) | Model 2 | Pipeline gain on model 2 |
 
-Four runs of 1,534 questions plus two ablations on the 147 SDS (section 2a). Nothing else. A no-evidence run is optional.
+**Ablation subset (decided 6 Dec 2026).** 300 dev questions, stratified by database and difficulty (each database x difficulty group gets its proportional share), seed 42, ids in `data/bird_ablation_set.json`. Expect about 181 simple, 91 moderate and 28 challenging. Why 300: it holds about twice the challenging questions of the 147 SDS, while the extra runs (about $1.10) still leave $1.70 of Novita reserve for a crashed or repeated run (section 8).
+
+**Ablation table (model 1, on the 300).** Modelled on MAC-SQL (Wang et al., 2025: full 59.39, without selector 57.28, without refiner 54.76, GPT-4 alone 46.35).
+
+| Row | Condition | Where it comes from | Extra cost |
+|---|---|---|---|
+| 1 | Full pipeline | Run A, rows for the 300 | None |
+| 2 | Minus schema selector (writer gets the full schema) | New run C | ~$0.44 |
+| 3 | Minus retry (first attempt only) | Run A, first-attempt SQL scored | None |
+| 4 | Minus validator (retries only on execution errors) | New run D | ~$0.25 |
+| 5 | Writer alone | Run B, rows for the 300 | None |
+| R | Repeat of row 1 | New run A2 | ~$0.42 |
+
+Rows 1 and 3 come from the same run, because the first attempt is identical up to the first retry; this needs the first-attempt SQL saved on every log row. Report the ablation table overall only, plus a by-difficulty column marked as descriptive (28 challenging questions is too few to test).
+
+**Repeat run (API non-determinism).** Run A2 is run A again on the 300, same settings. Report the share of questions whose EX flipped. Any ablation gap smaller than that flip rate is described as within run-to-run noise.
+
+Nothing else. A no-evidence run is optional.
 
 ## 6. Metrics
 
 | Metric | Source | Replaces |
 |---|---|---|
 | **EX overall and by difficulty** (simple / moderate / challenging) | Official `evaluation.py` | "Ran without error" metric |
-| Retry rate and recovery rate | Per-question log | Same idea as dissertation, now on 1,534 |
+| Retry rate, and questions **gained / lost** by retries (first attempt vs final, scored by EX) | Per-question log | "Recovery rate" |
+| Error categories on 100 hand-labelled failures, with Cohen's kappa | Two annotators | Single LLM judge |
+| Flip rate between run A and A2 | Repeat run | New |
 | Schema-selector recall (all gold tables were selected), via `sqlglot` | Log + gold SQL | New; shows where errors start |
 | No-SQL / unanswerable rate | Log | n/a |
 | Tokens and API cost per question | Log | New; reviewers ask for it with multi-agent systems |
 
 Dropped: the LLM judge for SQL (EX is deterministic and is the community standard, which also removes the single-judge criticism). VES/R-VES is reported only if wanted; it is timing-based and noisy on a laptop.
 
-**Statistics, plainly:** report EX with a 95% Wilson confidence interval (with n=1,534 the range is about ±2.5 points). To compare two conditions on the same questions, use McNemar's test, which only counts questions where one condition was right and the other wrong. Both come from `statsmodels` in a few lines.
+**Statistics, plainly:**
+- **95% CI for EX: database-clustered bootstrap.** Questions on one database succeed or fail together, so resample the 11 databases (not single questions) with replacement 10,000 times, seed 0, and take the 2.5th and 97.5th percentiles (Beskorovainyi, 2026). Expect it to be wider than a plain binomial interval; that is the honest width.
+- **Comparing two conditions on the same questions: exact McNemar test**, which counts only questions where one condition was right and the other wrong. Holm correction across the set of comparisons in a table, because running several tests raises the chance of one false positive.
+- All of it is `numpy` plus `statsmodels`, inside `bird_score.py`.
+
+**Error analysis (100 failures).** Take 100 wrong answers from run A, spread across difficulty in proportion, seed 42. Two people label each one independently with one category: gold answer wrong, wrong table or column, wrong join, wrong filter or value, wrong aggregation / grouping / ordering, evidence misread, SQL error or timeout, other. Categories merged from MAC-SQL, CHASE-SQL and GBV-SQL (section 2b). Report Cohen's kappa (agreement beyond chance, 1 = perfect; above 0.6 is usually called substantial), then settle disagreements by discussion and report the final counts. Needs a second annotator who knows SQL.
 
 ## 7. Models and provenance (revision 3, 6 Dec 2026)
 
@@ -203,19 +226,23 @@ SQAI_CODER_MODEL=novita:openai/gpt-oss-120b
 | Confirm frozen prompts on DeepSeek (tune + held-out once) | 300 | $0.18 | $0.72 / $0.36 |
 | A: full sqAI, Llama | 1,534 | $2.15 | n/a |
 | B: zero-shot, Llama | 1,534 | $1.23 | n/a |
-| C + D: ablations, Llama (147 SDS each) | 294 | $0.41 | n/a |
+| C: minus selector, Llama (300 subset) | 300 | $0.44 | n/a |
+| D: minus validator, Llama (300 subset) | 300 | $0.25 | n/a |
+| A2: repeat of A, Llama (300 subset) | 300 | $0.42 | n/a |
 | E: full sqAI, DeepSeek | 1,534 | $0.92 | $3.68 / $1.84 |
 | F: zero-shot, DeepSeek | 1,534 | n/a | $3.53 / $1.77 |
-| **Total** | | **$7.60** | **$7.98 / $4.00** |
-| **Left as reserve** | | **$2.40** | **$2.02 / $6.00** |
+| **Total** | | **$8.30** | **$7.98 / $4.00** |
+| **Left as reserve** | | **$1.70** | **$2.02 / $6.00** |
+
+Ablation costs: C has no selector but the writer reads the full schema (~6k tokens in); D drops the validator and most retries. Rows 1, 3 and 5 of the ablation table cost nothing (section 5).
 
 **Blunt verdict.** It fits on paper, but Novita is the tight account. If real token counts come in 1.3x above this estimate, or the Llama discount ends, Novita runs out. DeepSeek is comfortable only if every DeepSeek run is off-peak.
 
 **What does not fit:** Spider, the dev-1106 repeat, a no-evidence run, self-consistency, and tuning separately on each writer. Prompts are tuned once on the Llama writer and frozen for both writers; state this in the method.
 
-**Cut order if the pilot shows higher costs:** (1) tuning rounds 8 -> 5 (saves $0.84); (2) ablations C and D (saves $0.41); (3) DeepSeek tune confirmation (saves $0.18 + $0.36). Never cut A, B, E or F: they are the paper.
+**Cut order if the pilot shows higher costs:** (1) tuning rounds 8 -> 5 (saves $0.84); (2) repeat run A2 down to 150 questions (saves $0.21); (3) ablation D (saves $0.25); (4) DeepSeek tune confirmation (saves $0.18 + $0.36). Never cut A, B, E or F: they are the paper.
 
-**Spend order:** pilot -> recompute this table from logged tokens -> tuning -> held-out -> freeze -> DeepSeek confirmation -> A, E -> B, F -> C, D. Do not touch the reserve until A, B, E and F are done; it pays for a crashed or repeated run. Run anything on DeepSeek off-peak. Turn LangSmith tracing off for these runs.
+**Spend order:** pilot -> recompute this table from logged tokens -> tuning -> held-out -> freeze -> DeepSeek confirmation -> A, E -> B, F -> C, D, A2. Do not touch the reserve until A, B, E and F are done; it pays for a crashed or repeated run. Run anything on DeepSeek off-peak. Turn LangSmith tracing off for these runs.
 
 **Time:** about 10 s per question in sequence, about 4 h per full run; under 1 h with 4–8 parallel workers.
 
@@ -226,11 +253,12 @@ SQAI_CODER_MODEL=novita:openai/gpt-oss-120b
 3. `database.py` and the executor swap (SQLite, read-only, timeout).
 4. `state.py`, `prompts.py`, `sql_agents.py` changes (db_id, evidence, retry fix).
 5. `sql_graph` + `bird_run.py`; pilot on 20 questions.
-6. `bird_baseline.py` and ablation switches (`--no-selector`, `--no-validator`).
-7. Six full runs.
-8. `bird_score.py`: EX, CIs, McNemar, diagnostics, cost.
-9. Optional: repeat condition A on dev-1106 to show the result holds on the cleaned annotations.
-10. Write-up.
+6. `bird_baseline.py`, ablation switches (`--no-selector`, `--no-validator`), and `sample_ablation_set.py` run once; commit `data/bird_ablation_set.json`.
+7. Four full runs (A, B, E, F), then C, D and A2 on the 300.
+8. `bird_score.py`: EX, clustered bootstrap CIs, McNemar + Holm, gained / lost, flip rate, cost.
+9. Hand error analysis of 100 failures, two annotators, kappa.
+10. Optional: repeat condition A on dev-1106 to show the result holds on the cleaned annotations.
+11. Write-up.
 
 ## 10. Out of scope for the BIRD evaluation
 
@@ -243,11 +271,11 @@ SQAI_CODER_MODEL=novita:openai/gpt-oss-120b
 | Criticism / flaw | Fixed by |
 |---|---|
 | Synthetic schema, no comparison with BIRD | Original BIRD dev SQLite files, official scorer, standard protocol |
-| n=20 | n=1,534, CIs, McNemar |
+| n=20 | n=1,534 headline, 300 ablation subset, clustered bootstrap CIs, McNemar + Holm |
 | Hardcoded models, no provenance | Model per role in `.env`, manifest, returned model name logged per row |
 | EX = "ran without error" | Official BIRD EX (result-set match) |
 | Retry cap mismatch, double increment | `MAX_RETRIES` constant, reported; bug removed |
-| Single LLM judge | Removed for SQL; deterministic EX |
+| Single LLM judge | Removed for SQL; deterministic EX; error analysis by two human annotators with kappa |
 | Self-validation bias | Validator is a fixed model, never the writer; condition D measures what it adds |
 | Restricted `eval()` on MCP output | Gone with MCP |
 | EDA/dashboard not BIRD-scorable | Explicitly out of scope |
