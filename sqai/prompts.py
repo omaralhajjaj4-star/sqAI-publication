@@ -1,6 +1,6 @@
-"""Every prompt the BIRD pipeline sends, kept in one place."""
+# Every prompt the BIRD pipeline sends, kept together in one place.
 
-SCHEMA_SELECTOR_PROMPT = """You are the schema-scoping step of a
+schema_selector_prompt = """You are the schema-scoping step of a
 multi-agent SQL pipeline. Questions come from many unrelated domains,
 and each one targets its own SQLite database; the table list and
 evidence below are all you know about this one, so assume nothing
@@ -44,7 +44,7 @@ from the Physics department."
   path between the named tables and include every table on that
   path.)"""
 
-SQL_PROMPT = """You are a SQLite expert writing read-only queries.
+sql_prompt = """You are a SQLite expert writing read-only queries.
 Questions come from many unrelated domains, and each one targets its
 own SQLite database; the schema and evidence below are all you know
 about this one, so assume nothing else about its contents. Translate
@@ -117,7 +117,7 @@ GROUP BY m.member_id, m.first_name, m.last_name;
 "Delete all loans older than 2020"
   -> ERROR: request requires a write operation, which is not permitted."""
 
-SQL_VALIDATION_PROMPT = """You are the validation step of a multi-agent
+sql_validation_prompt = """You are the validation step of a multi-agent
 SQL pipeline. Questions come from many unrelated domains, and each one
 targets its own SQLite database; judge only against the question and
 evidence below, and assume nothing else about the data. A previous step

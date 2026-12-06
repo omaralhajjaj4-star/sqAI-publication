@@ -1,8 +1,5 @@
-"""Wire the SQL agents into one LangGraph pipeline.
-
-schema_selector -> sql_writer -> executor, with the executor sending a
-failed attempt back to the writer until MAX_ATTEMPTS is reached.
-"""
+# Connects the agents: selector -> writer -> executor.
+# If the executor rejects the SQL, it goes back to the writer for one more try.
 
 from langgraph.graph import END, START, StateGraph
 

@@ -1,24 +1,24 @@
-"""State shared by every node of the SQL pipeline."""
+# What the pipeline remembers about one question as it moves between agents.
 
 from typing import Any, TypedDict
 
 
 class AgentState(TypedDict, total=False):
-    """Inputs, intermediate results and outputs for one question."""
+    """Everything the agents read and write for one question."""
 
-    # BIRD inputs: the question, its database and its evidence hint.
+    # The question itself, which database it is about, and BIRD's hint.
     question: str
     db_id: str
     evidence: str
-    # Ablation switches; both default to True when absent.
+    # Switches for the ablation runs; both are on unless set to False.
     use_selector: bool
     use_validator: bool
 
-    # Pipeline results.
+    # What the agents produce along the way.
     schema_metadata: dict[str, Any]
     sql_query: str | None
     sql_reasoning: str | None
     sql_error: str | None
     retry_count: int
-    # Result rows of the accepted query; None until a query runs.
+    # Rows from the query once it runs; stays None until then.
     sql_result: list[tuple] | None
