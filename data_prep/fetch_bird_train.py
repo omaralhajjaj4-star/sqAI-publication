@@ -60,21 +60,26 @@ class RemoteFile(io.RawIOBase):
     """
 
     def __init__(self, url, size):
+        """Point at a remote file of known size, starting at byte 0."""
         self.url = url
         self.size = size
         self.pos = 0
         self.response = None
 
     def readable(self):
+        """Report that the stream can be read."""
         return True
 
     def seekable(self):
+        """Report that the stream can seek."""
         return True
 
     def tell(self):
+        """Return the current byte position."""
         return self.pos
 
     def seek(self, offset, whence=io.SEEK_SET):
+        """Move to a new position, dropping the open request if it moved."""
         new_pos = {io.SEEK_SET: offset, io.SEEK_CUR: self.pos + offset,
                    io.SEEK_END: self.size + offset}[whence]
         if new_pos != self.pos:
@@ -83,6 +88,7 @@ class RemoteFile(io.RawIOBase):
         return self.pos
 
     def readinto(self, buffer):
+        """Fill buffer from the remote file via a Range request."""
         if self.pos >= self.size:
             return 0
         if self.response is None:
@@ -97,11 +103,13 @@ class RemoteFile(io.RawIOBase):
         return n
 
     def _close_response(self):
+        """Close the open HTTP response, if any."""
         if self.response is not None:
             self.response.close()
             self.response = None
 
     def close(self):
+        """Close the open response and the stream."""
         self._close_response()
         super().close()
 
@@ -110,10 +118,12 @@ class PushbackStream:
     """Wrap a stream so bytes read too early can be handed back."""
 
     def __init__(self, stream):
+        """Wrap a stream with an empty pushback buffer."""
         self.stream = stream
         self.buffer = b""
 
     def read(self, n):
+        """Return up to n bytes, pushed-back bytes first."""
         while len(self.buffer) < n:
             chunk = self.stream.read(CHUNK)
             if not chunk:
@@ -123,6 +133,7 @@ class PushbackStream:
         return data
 
     def unread(self, data):
+        """Put bytes back so the next read returns them first."""
         self.buffer = data + self.buffer
 
 
@@ -245,6 +256,7 @@ def download(url, path):
 
 
 def main():
+    """Fetch the train questions, the cleaned list and six databases."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     remote = io.BufferedReader(RemoteFile(TRAIN_ZIP_URL, TRAIN_ZIP_SIZE),
                                buffer_size=CHUNK)

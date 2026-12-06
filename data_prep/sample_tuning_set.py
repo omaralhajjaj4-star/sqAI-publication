@@ -114,6 +114,7 @@ def save(items, path):
 
 
 def main():
+    """Build the tune and held-out sets and save them."""
     rng = random.Random(SEED)
     questions = [
         {"train_index": i, "db_id": q["db_id"],

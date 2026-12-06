@@ -46,6 +46,7 @@ def allocate(groups, total):
 
 
 def main():
+    """Draw the stratified ablation subset and save it."""
     dev = json.loads(DEV_PATH.read_text("utf-8"))
     groups = group_questions(dev)
     shares = allocate(groups, SUBSET_SIZE)

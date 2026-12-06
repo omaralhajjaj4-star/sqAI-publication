@@ -65,6 +65,7 @@ def check_dev_set():
 
 
 def main():
+    """Download, unpack and check the dev set."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     zip_path = OUT_DIR / "dev.zip"
 
