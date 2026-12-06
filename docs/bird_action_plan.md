@@ -50,6 +50,38 @@ Run sqAI on the **full BIRD dev set (1,534 questions, 11 SQLite databases)**, **
 
 Venues: only BIRD (NeurIPS 2023) and MAC-SQL (COLING 2025) were confirmed on publisher pages so far. The rest are cited by arXiv id here; confirm each venue on the publisher page before it goes in the reference list.
 
+## 2b. How recent papers test their systems (Dec 2024 to Dec 2026, checked against each paper, 6 Dec 2026)
+
+Section 2a covers *what* papers run on. This covers *how* they score and report it. Eight papers, chosen for being recent, peer-reviewed where possible, and close to sqAI (multi-agent or LLM pipelines).
+
+| Paper | Venue | BIRD split | Other benchmarks | Metrics | Ablation | CIs / significance | Error analysis | Models |
+|---|---|---|---|---|---|---|---|---|
+| MAC-SQL (Wang et al., 2025) | COLING 2025 | dev + test | Spider dev + test | EX, VES, EM; EX by difficulty; tokens per full run (~10M BIRD dev) | Selector, decomposer, refiner (full dev, by difficulty); 0/1/2-shot; oracle schema | None | Gold error 30%, semantically correct 14%, schema linking 2%; 8 types in a figure | GPT-4, GPT-3.5-Turbo, SQL-Llama 7B |
+| CHASE-SQL (Pourreza et al., 2025a) | ICLR 2025 | dev + test | Spider test | EX only; selector accuracy; upper bound | Selector, value retrieval, fixer, each CoT path, synthetic examples | None | Correct 72.9%, right query not picked 10.4%, no correct candidate 6.7%, wrong gold 10.0% | Gemini 1.5 Pro, Claude 3.5 Sonnet, Mistral Large; tuned Gemini Flash selector |
+| OpenSearch-SQL (Xie et al., 2025) | SIGMOD 2025 | dev + test | Spider test | EX, R-VES (test); EX by difficulty; time and tokens per module | 11 modules removed one at a time (Mini-Dev) | None | Qualitative hallucination types, no percentages | GPT-4o, GPT-4, GPT-4o-mini |
+| Alpha-SQL (Li et al., 2025a) | ICML 2025 | dev (1,534) | Spider dev | EX only | 5 actions removed one at a time (147 SDS) | None | None of its own | Qwen2.5-Coder 7B/14B/32B, Phi-4 |
+| OmniSQL (Li et al., 2025b) | PVLDB 18(11) | dev (1,534) | Spider dev/test, Spider2.0-SQLite, EHRSQL, ScienceBenchmark, Spider-DK/Syn/Realistic | EX, test-suite accuracy; greedy vs majority vote of 8 | Training data mix, data scale, LoRA vs full | None | None | OmniSQL 7B/14B/32B (Qwen2.5-Coder) |
+| Reasoning-SQL (Pourreza et al., 2025b) | COLM 2025 | dev + test | Spider, Spider-DK, Spider-Syn | EX, EX on filtered schema, syntax-valid rate, schema Jaccard; EX by difficulty; cost per question | Each reward term; SFT vs RL | None | None | Qwen2.5-Coder 3B/7B/14B; Gemini for schema linking |
+| GBV-SQL (Chen et al., 2026) | ACL 2026 | dev (1,534) + 577 gold-error subset | Spider dev + test | EX, VES; EX by difficulty | Planner, generator, CoT, back-translation validator, checker | None (temperature 0) | 3-level taxonomy (SQL / question / database side); 37.6% of dev items had gold errors; two annotators, Cohen's kappa 0.86 | DeepSeek-V3, GPT-4o |
+| Beskorovainyi (2026) | arXiv preprint | dev (1,534, dev_20240627) | None | EX; tokens and calls per question; p95 latency; gained / lost items; contamination probe | Schema linking (lexical, embedding), self-correction, self-consistency | **Exact McNemar with Holm correction; database-clustered bootstrap 95% CI; rerun flip counts** | Executes-but-wrong vs fails vs gold failure (5 gold queries fail) | Qwen2.5-Coder, CodeLlama, Llama 3.1 8B, Llama 3.3 70B |
+
+Plain meanings: **EX** = predicted rows match the gold rows. **VES / R-VES** = EX weighted by how fast the query runs compared with the gold query. **EM** = the SQL text matches the gold SQL. **Test-suite accuracy** = EX checked on several altered copies of the database, so lucky matches fail. **Oracle schema** = the system is handed the correct tables, giving an upper bound for the selector. **Cohen's kappa** = agreement between two human labellers beyond chance (1 = perfect). **Clustered bootstrap** = resampling whole databases, not single questions, because questions on the same database succeed or fail together.
+
+**What is standard (must report):** EX on the full 1,534 dev, EX by difficulty, comparison with published systems on the same split, and a remove-one-component ablation (8/8 papers ablate).
+
+**Common extras:** VES or R-VES (3/8), Spider as a second benchmark (7/8), an error analysis with a "gold is wrong" category (4/8), cost or tokens (4/8), oracle or upper-bound runs (2/8).
+
+**Rare:** confidence intervals and significance tests (1/8, a 2026 preprint). The plan's CIs and McNemar test go beyond the norm, which helps with criticism 2.
+
+**Gaps a reviewer would flag in sections 5 and 6:**
+1. **Wilson CIs assume questions are independent.** They are not: 1,534 questions sit in 11 databases. Use a database-clustered bootstrap (Beskorovainyi, 2026); keep McNemar for paired comparisons and add Holm correction when several are run.
+2. **No error analysis.** Add a hand-labelled sample of wrong answers (e.g. 100) with a gold-error category, labelled by two people with Cohen's kappa (as in GBV-SQL). This also answers the single-judge criticism.
+3. **Ablations on the 147 SDS cannot be put beside MAC-SQL's**, which ran on full dev by difficulty. The SDS has only 12 challenging questions, so per-difficulty ablation numbers on it mean little. Either run ablations on full dev or report SDS ablations overall only.
+4. **VES is dropped.** MAC-SQL, the main anchor, reports it. Fine to leave out, but say why in the paper (timing noise), not just in the plan.
+5. **Retry "recovery rate" is not a standard metric.** Report it as gained / lost items from the correction step (Beskorovainyi, 2026) plus the no-validator ablation (CHASE-SQL's fixer ablation is the precedent).
+6. **API non-determinism.** Temperature 0 on hosted APIs still flips answers (up to 3.65% for Llama 3.3 70B). A second pass on a subset, reporting flip counts, covers this cheaply.
+7. **Spider** is reported by 7/8. Still optional, but expect the question.
+
 ## 3. What changes in sqAI (SQLite instead of Postgres MCP)
 
 **Concept, plainly:** a SQLite database is a single file. BIRD gives one file per database (`dev_databases/<db_id>/<db_id>.sqlite`). So "switching database per question" just means opening a different file. No server, no MCP, nothing to install.
@@ -229,6 +261,12 @@ SQAI_CODER_MODEL=novita:openai/gpt-oss-120b
 - Wang, B. et al. (2025) 'MAC-SQL: A multi-agent collaborative framework for text-to-SQL', *COLING 2025*. https://aclanthology.org/2025.coling-main.36
 - Beskorovainyi, V. (2026) 'How far do on-premises open LLMs get on text-to-SQL? A cross-family size and technique frontier on BIRD', arXiv:2606.29733. https://arxiv.org/abs/2606.29733
 - Jin, T., Choi, Y., Zhu, Y. and Kang, D. (2026) 'Pervasive annotation errors break text-to-SQL benchmarks and leaderboards', *Proceedings of the VLDB Endowment*, 19(5), pp. 931–944.
+- Chen, D., Wang, X., Ren, S., Ma, Q., Zhao, P. and Liu, A. (2026) 'GBV-SQL: Guided generation and SQL2Text back-translation validation for multi-agent Text2SQL', in *Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)*, pp. 18391–18406. https://aclanthology.org/2026.acl-long.837.pdf
+- Li, B., Zhang, J., Fan, J., Xu, Y., Chen, C., Tang, N. and Luo, Y. (2025a) 'Alpha-SQL: Zero-shot text-to-SQL using Monte Carlo tree search', in *Proceedings of the 42nd International Conference on Machine Learning*, PMLR 267. https://proceedings.mlr.press/v267/li25dt.html
+- Li, H. et al. (2025b) 'OmniSQL: Synthesizing high-quality text-to-SQL data at scale', *Proceedings of the VLDB Endowment*, 18(11), pp. 4695–4709. doi:10.14778/3749646.3749723
+- Pourreza, M. et al. (2025a) 'CHASE-SQL: Multi-path reasoning and preference optimized candidate selection in text-to-SQL', in *International Conference on Learning Representations (ICLR 2025)*. https://proceedings.iclr.cc/paper_files/paper/2025/hash/974ff7b5bf08dbf9400b5d599a39c77f-Abstract-Conference.html
+- Pourreza, M. et al. (2025b) 'Reasoning-SQL: Reinforcement learning with SQL tailored partial rewards for reasoning-enhanced text-to-SQL', in *Conference on Language Modeling (COLM 2025)*. https://research.google/pubs/reasoning-sql-reinforcement-learning-with-partial-rewards-for-reasoning-enhanced-text-to-sql/ (arXiv:2503.23157)
+- Xie, X., Xu, G., Zhao, L. and Guo, R. (2025) 'OpenSearch-SQL: Enhancing text-to-SQL with dynamic few-shot and consistency alignment', *Proceedings of the ACM on Management of Data (SIGMOD 2025)*. doi:10.1145/3725330
 - Groq deprecations: https://console.groq.com/docs/deprecations
 - Groq rate limits: https://console.groq.com/docs/rate-limits
 - Novita pricing: https://novita.ai/pricing ; model pages https://novita.ai/models/model-detail/openai-gpt-oss-120b and https://novita.ai/models/model-detail/meta-llama-llama-3.3-70b-instruct
