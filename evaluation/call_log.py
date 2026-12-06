@@ -5,6 +5,7 @@ the host that served it, and the raw token usage, so the paper can
 report provenance and cost from logs rather than from settings.
 """
 
+import logging
 import os
 import time
 
@@ -24,17 +25,20 @@ class CallLog(BaseCallbackHandler):
     """Collect one record per chat-model call."""
 
     def __init__(self):
+        """Start with no calls recorded."""
         self.calls = []
         self._steps = {}
 
     def on_chat_model_start(self, serialized, messages, *, run_id,
                             metadata=None, **kwargs):
+        """Remember which graph node started this call."""
         # LangGraph tags each call with the node that made it; calls
         # made outside the graph (zero-shot baseline) are the writer.
         node = (metadata or {}).get("langgraph_node", "sql_writer")
         self._steps[run_id] = node
 
     def on_llm_end(self, response, *, run_id, **kwargs):
+        """Record a finished call with its model, id and usage."""
         output = response.llm_output or {}
         message = response.generations[0][0].message
         self.calls.append({
@@ -47,6 +51,7 @@ class CallLog(BaseCallbackHandler):
         })
 
     def on_llm_error(self, error, *, run_id, **kwargs):
+        """Record a call that raised an error."""
         # Keep failed calls too, e.g. a host refusing a parameter.
         self.calls.append({
             "step": self._steps.pop(run_id, "unknown"),
@@ -55,31 +60,30 @@ class CallLog(BaseCallbackHandler):
         })
 
 
-def openrouter_host(generation_id: str) -> str | None:
-    """Ask OpenRouter which provider served one call.
-
-    The chat response does not carry the host through LangChain, so
-    the generation record is looked up; it can take a moment to exist.
-    """
-    headers = {"Authorization":
-               f"Bearer {os.environ['OPENROUTER_API_KEY']}"}
-    for _ in range(5):
-        reply = httpx.get(OPENROUTER_GENERATION_URL, headers=headers,
-                          params={"id": generation_id}, timeout=30)
-        if reply.status_code == 200:
-            return reply.json()["data"].get("provider_name")
-        time.sleep(2)
-    return None
-
-
 def add_hosts(calls: list[dict]) -> list[dict]:
     """Fill in the provider and serving host of every call."""
+    headers = {"Authorization":
+               f"Bearer {os.getenv('OPENROUTER_API_KEY', '')}"}
     for call in calls:
         setting = MODELS[STEP_ROLE.get(call["step"], "writer")]
         call["provider"] = setting.split(":", 1)[0]
-        # OpenRouter ids start with "gen-"; other providers host directly.
+        # Other providers serve their own models.
+        call["host"] = call["provider"]
+        # OpenRouter ids start with "gen-". LangChain drops the host from
+        # the reply, so ask OpenRouter's generation record, which can take
+        # a moment to appear; on failure the host is logged as unknown.
         if (call["id"] or "").startswith("gen-"):
-            call["host"] = openrouter_host(call["id"])
-        else:
-            call["host"] = call["provider"]
+            call["host"] = None
+            for _ in range(5):
+                try:
+                    reply = httpx.get(OPENROUTER_GENERATION_URL,
+                                      headers=headers,
+                                      params={"id": call["id"]}, timeout=30)
+                    if reply.status_code == 200:
+                        call["host"] = reply.json()["data"]["provider_name"]
+                        break
+                except httpx.HTTPError as e:
+                    logging.warning("Host lookup for %s failed: %s",
+                                    call["id"], e)
+                time.sleep(2)
     return calls

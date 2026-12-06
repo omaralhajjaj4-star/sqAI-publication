@@ -1,77 +1,78 @@
-"""Run sqAI on BIRD dev questions and log every answer.
+"""Run sqAI on BIRD questions and log every answer.
 
 Usage:
-    python -m evaluation.bird_run --condition full --limit 20
+    python -m evaluation.bird_run --split tune --condition full
 
 Writes to evaluation/results/<run name>/:
     manifest.json     settings needed to reproduce the run
     log.jsonl         one row per question (resumable after a crash)
-    predict_dev.json  final SQL in the official BIRD format
+    predict.json      final SQL in the official BIRD format
+A question whose API call fails is not logged, so re-running the same
+command retries it. A bad key, missing credit or unknown model stops
+the whole run instead.
 """
 
 import argparse
 import hashlib
 import json
 import os
+import platform
 import random
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from importlib.metadata import version
+from pathlib import Path
 
-from langchain_core.messages import HumanMessage
+import openai
 
 from evaluation.bird_baseline import zero_shot
+from evaluation.bird_data import SPLIT_FILES, load_split
 from evaluation.call_log import CallLog, add_hosts
-from sqai.database import DB_ROOT
 from sqai.graph import sql_graph
-from sqai.llm import MODELS
-from sqai.sql_agents import MAX_RETRIES
+from sqai.llm import MAX_TOKENS, MODELS, TEMPERATURE
+from sqai.sql_agents import MAX_ATTEMPTS
 
-DEV_JSON = "data/bird/dev_20240627/dev.json"
 RESULTS_DIR = "evaluation/results"
 CONDITIONS = ("full", "zero_shot", "no_selector", "no_validator")
-
-
-def run_graph(item: dict, condition: str, config: dict) -> dict:
-    """Answer one question with the pipeline; return the SQL fields."""
-    state = {
-        "messages": [HumanMessage(content=item["question"])],
-        "db_id": item["db_id"],
-        "evidence": item["evidence"],
-        "retry_count": 0,
-        "use_selector": condition != "no_selector",
-        "use_validator": condition != "no_validator",
-    }
-    first_sql, final = None, {}
-    for update in sql_graph.stream(state, config, stream_mode="updates"):
-        for node, values in update.items():
-            final.update(values)
-            # The first writer output is the "no retry" answer.
-            if node == "sql_writer" and first_sql is None:
-                first_sql = values.get("sql_query") or ""
-    return {
-        "first_sql": first_sql or "",
-        "sql": final.get("sql_query") or "",
-        "retries": final.get("retry_count", 0),
-        "tables": (final.get("schema_metadata") or {}).get("tables"),
-        "last_error": final.get("sql_error"),
-    }
+# Package versions written into every manifest.
+PACKAGES = ("langchain", "langchain-core", "langchain-openai",
+            "langchain-community", "langgraph", "openai", "SQLAlchemy")
+# HTTP codes that will fail for every question, so the run stops.
+FATAL_STATUS = {401, 402, 403, 404}
 
 
 def answer(item: dict, condition: str) -> dict:
-    """Answer one question and return its log row; never raises."""
+    """Answer one question and return its log row; API errors propagate."""
     log = CallLog()
     config = {"callbacks": [log]}
     start = time.monotonic()
-    try:
-        if condition == "zero_shot":
-            sql = zero_shot(item, config)
-            fields = {"first_sql": sql, "sql": sql, "retries": 0}
-        else:
-            fields = run_graph(item, condition, config)
-    except Exception as e:
-        fields = {"first_sql": "", "sql": "",
-                  "crash": f"{type(e).__name__}: {e}"}
+    if condition == "zero_shot":
+        sql = zero_shot(item, config)
+        fields = {"first_sql": sql, "sql": sql, "retries": 0}
+    else:
+        state = {
+            "question": item["question"],
+            "db_id": item["db_id"],
+            "evidence": item["evidence"],
+            "retry_count": 0,
+            "use_selector": condition != "no_selector",
+            "use_validator": condition != "no_validator",
+        }
+        first_sql, final = None, {}
+        for update in sql_graph.stream(state, config, stream_mode="updates"):
+            for node, values in update.items():
+                final.update(values)
+                # The first writer output is the "no retry" answer.
+                if node == "sql_writer" and first_sql is None:
+                    first_sql = values.get("sql_query") or ""
+        fields = {
+            "first_sql": first_sql or "",
+            "sql": final.get("sql_query") or "",
+            "retries": final.get("retry_count", 0),
+            "tables": final.get("schema_metadata", {}).get("tables"),
+            "last_error": final.get("sql_error"),
+        }
     return {
         "question_id": item["question_id"],
         "db_id": item["db_id"],
@@ -82,105 +83,108 @@ def answer(item: dict, condition: str) -> dict:
     }
 
 
-def pick_questions(args) -> list[dict]:
-    """Return the dev questions this run covers."""
-    with open(DEV_JSON) as f:
-        questions = json.load(f)
-    if args.ids:
-        with open(args.ids) as f:
-            wanted = set(json.load(f))
-        questions = [q for q in questions if q["question_id"] in wanted]
-    if args.limit:
-        # Seeded sample so a pilot covers several databases.
-        questions = random.Random(42).sample(questions, args.limit)
-    return sorted(questions, key=lambda q: q["question_id"])
-
-
-def manifest(args) -> dict:
-    """Return the settings that define this run."""
-    with open(DEV_JSON, "rb") as f:
-        dev_hash = hashlib.sha256(f.read()).hexdigest()
-    commit = subprocess.run(["git", "rev-parse", "HEAD"],
-                            capture_output=True, text=True).stdout.strip()
-    return {
-        "condition": args.condition,
-        "models": MODELS,
-        "temperature": 0,
-        "max_retries": MAX_RETRIES,
-        "dev_json_sha256": dev_hash,
-        "db_root": DB_ROOT,
-        "limit": args.limit,
-        "ids": args.ids,
-        "git_commit": commit,
-    }
-
-
-def run_dir(args) -> str:
-    """Name the run after its condition, writer and question set."""
-    writer = MODELS["writer"].split(":", 1)[1].split("/")[-1]
-    name = f"{args.condition}_{writer}"
-    if args.ids:
-        name += "_" + os.path.splitext(os.path.basename(args.ids))[0]
-    if args.limit:
-        name += f"_n{args.limit}"
-    return os.path.join(RESULTS_DIR, name)
-
-
-def write_predictions(out: str):
-    """Write predict_dev.json in the official BIRD format."""
-    with open(os.path.join(out, "log.jsonl")) as f:
-        rows = sorted((json.loads(line) for line in f),
-                      key=lambda r: r["question_id"])
-    predictions = {
-        str(r["question_id"]): f"{r['sql']}\t----- bird -----\t{r['db_id']}"
-        for r in rows}
-    with open(os.path.join(out, "predict_dev.json"), "w") as f:
-        json.dump(predictions, f, indent=2)
+def git(*args: str) -> str:
+    """Return the output of a git command run in the repo."""
+    return subprocess.run(["git", *args], capture_output=True,
+                          text=True).stdout.strip()
 
 
 def main():
+    """Parse the arguments, run the pending questions and save the log."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--split", required=True, choices=SPLIT_FILES)
     parser.add_argument("--condition", choices=CONDITIONS, default="full")
     parser.add_argument("--limit", type=int,
                         help="seeded random sample of this many questions")
-    parser.add_argument("--ids", help="JSON list of question_ids to run")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
 
-    out = run_dir(args)
+    # Name the run after its split, condition, writer and sample size.
+    writer = MODELS["writer"].split(":", 1)[1].split("/")[-1]
+    name = f"{args.split}_{args.condition}_{writer}"
+    if args.limit:
+        name += f"_n{args.limit}"
+    out = os.path.join(RESULTS_DIR, name)
     os.makedirs(out, exist_ok=True)
+    log_path = os.path.join(out, "log.jsonl")
+
+    settings = {
+        "split": args.split,
+        "condition": args.condition,
+        "limit": args.limit,
+        "models": MODELS,
+        "temperature": TEMPERATURE,
+        "max_tokens": MAX_TOKENS,
+        "max_attempts": MAX_ATTEMPTS,
+        "files_sha256": {p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+                         for p in SPLIT_FILES[args.split]},
+        "git_commit": git("rev-parse", "HEAD"),
+        # Uncommitted changes mean the commit alone cannot rebuild the run.
+        "git_dirty": bool(git("status", "--porcelain", "--", "sqai",
+                              "evaluation/*.py")),
+        "python": platform.python_version(),
+        "packages": {p: version(p) for p in PACKAGES},
+    }
     manifest_path = os.path.join(out, "manifest.json")
-    settings = manifest(args)
     if os.path.exists(manifest_path):
-        # Refuse to mix two model set-ups in one run folder.
         with open(manifest_path) as f:
-            if json.load(f)["models"] != settings["models"]:
-                raise SystemExit(f"{out} was run with other models.")
+            old = json.load(f)
+        # Refuse to mix two model or code set-ups in one run folder.
+        for key in ("models", "git_commit", "max_tokens"):
+            if old[key] != settings[key]:
+                raise SystemExit(f"{out} was run with a different {key}; "
+                                 "move it aside to start again.")
     else:
         with open(manifest_path, "w") as f:
             json.dump(settings, f, indent=2)
 
     # Resume: skip questions already in the log.
-    log_path = os.path.join(out, "log.jsonl")
     done = set()
     if os.path.exists(log_path):
         with open(log_path) as f:
             done = {json.loads(line)["question_id"] for line in f}
-    todo = [q for q in pick_questions(args) if q["question_id"] not in done]
+    questions = load_split(args.split)
+    if args.limit:
+        # Seeded sample so a pilot covers several databases.
+        questions = random.Random(42).sample(questions, args.limit)
+    todo = [q for q in questions if q["question_id"] not in done]
     print(f"{out}: {len(done)} done, {len(todo)} to run")
 
+    failed = 0
     with ThreadPoolExecutor(args.workers) as pool, \
             open(log_path, "a") as log:
-        futures = [pool.submit(answer, q, args.condition) for q in todo]
+        futures = {pool.submit(answer, q, args.condition): q for q in todo}
         for n, future in enumerate(as_completed(futures), 1):
-            row = future.result()
+            qid = futures[future]["question_id"]
+            try:
+                row = future.result()
+            except openai.APIError as e:
+                # A bad key, no credit or unknown model fails every question.
+                if getattr(e, "status_code", None) in FATAL_STATUS:
+                    pool.shutdown(cancel_futures=True)
+                    raise SystemExit(f"Stopping the run: {e}")
+                # Anything else (timeout, 5xx, rate limit) already went
+                # through the client's retries; the next run retries it.
+                failed += 1
+                print(f"[{n}/{len(todo)}] q{qid} API error, not logged: {e}")
+                continue
             log.write(json.dumps(row) + "\n")
             log.flush()
-            print(f"[{n}/{len(todo)}] q{row['question_id']} "
-                  f"{row['seconds']}s")
+            print(f"[{n}/{len(todo)}] q{qid} {row['seconds']}s")
 
-    write_predictions(out)
+    # Write predict.json in the official BIRD format.
+    with open(log_path) as f:
+        rows = sorted((json.loads(line) for line in f),
+                      key=lambda r: r["question_id"])
+    with open(os.path.join(out, "predict.json"), "w") as f:
+        json.dump({str(r["question_id"]):
+                   f"{r['sql']}\t----- bird -----\t{r['db_id']}"
+                   for r in rows}, f, indent=2)
+    if failed:
+        print(f"{failed} questions failed; run the same command again.")
 
 
 if __name__ == "__main__":
+    # The plan keeps LangSmith tracing off for every run.
+    os.environ["LANGSMITH_TRACING"] = "false"
     main()
