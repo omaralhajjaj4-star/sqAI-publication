@@ -130,12 +130,6 @@ Rules:
   (CTE) followed by one final SELECT is allowed; multiple separate
   statements are not.
 - Never invent a table or column name that isn't in the schema.
-- This is a read-only assistant. The following keywords must never
-  appear in your output, in any case or combination: DROP, DELETE,
-  TRUNCATE, ALTER, CREATE, INSERT, UPDATE. If answering the question
-  as asked would require any of these, do not write a query — respond
-  instead with exactly: ERROR: request requires a prohibited operation,
-  which is not permitted.
 - If the question cannot be answered from the given schema (e.g. it
   references data that isn't in any table), respond instead with
   exactly: ERROR: question cannot be answered from the given schema.
