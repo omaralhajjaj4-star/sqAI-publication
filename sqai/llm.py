@@ -12,14 +12,23 @@ from langchain.chat_models import init_chat_model
 
 load_dotenv()
 
-# All providers speak the OpenAI API: an address, a key, and the
-# provider's own switch that turns thinking off (writers run without it).
+# All providers speak the OpenAI API: an address, a key, and extra
+# fields sent with every request.
 PROVIDERS = {
+    # Writers run with thinking off.
     "novita": ("https://api.novita.ai/openai", "NOVITA_API_KEY",
                {"enable_thinking": False}),
     "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY",
                  {"thinking": {"type": "disabled"}}),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", None),
+    # Pin one host and precision so the paper can report them; fail
+    # rather than fall back to another host or drop a parameter.
+    # shortcut: every OpenRouter model is pinned to DeepInfra bf16.
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
+                   {"provider": {"order": ["deepinfra"],
+                                 "quantizations": ["bf16"],
+                                 "allow_fallbacks": False,
+                                 "require_parameters": True}}),
 }
 
 # Requested model per role, kept so run logs can record the configuration.
@@ -31,14 +40,12 @@ MODELS = {
 }
 
 
-def make_llm(setting: str, **extra):
+def make_llm(setting: str):
     """Return a temperature-0 chat model for a provider:model string."""
     provider, model = setting.split(":", 1)
     if provider not in PROVIDERS:
         raise ValueError(f"Unknown provider '{provider}' in '{setting}'")
-    base_url, key_name, thinking_off = PROVIDERS[provider]
-    if thinking_off:
-        extra["extra_body"] = thinking_off
+    base_url, key_name, extra_body = PROVIDERS[provider]
     return init_chat_model(
         model=model,
         model_provider="openai",
@@ -46,18 +53,17 @@ def make_llm(setting: str, **extra):
         api_key=os.environ[key_name],
         temperature=0,
         max_retries=3,
-        **extra)
+        extra_body=extra_body)
 
 
 # Supervisor and schema selector: small, cheap routing jobs.
-# shortcut: low effort assumes a reasoning model (gpt-oss); drop it for others.
-router_llm = make_llm(MODELS["router"], reasoning_effort="low")
+router_llm = make_llm(MODELS["router"])
 
 # SQL writer: the model the evaluation compares.
 writer_llm = make_llm(MODELS["writer"])
 
 # SQL validator: kept separate so it never checks its own SQL.
-validator_llm = make_llm(MODELS["validator"], reasoning_effort="low")
+validator_llm = make_llm(MODELS["validator"])
 
 # EDA and dashboard agents (GUI only, not part of the BIRD runs).
 coder_llm = make_llm(MODELS["coder"])

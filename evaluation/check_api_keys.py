@@ -32,6 +32,9 @@ def build_checks():
         ("DEEPSEEK_API_KEY", "DeepSeek",
          "https://api.deepseek.com/models",
          {"Authorization": "Bearer {key}"}, None),
+        ("OPENROUTER_API_KEY", "OpenRouter",
+         "https://openrouter.ai/api/v1/key",
+         {"Authorization": "Bearer {key}"}, None),
         # A 1-token request to the cheapest model sqAI uses proves the
         # key works and costs a fraction of a cent.
         ("NOVITA_API_KEY", "Novita",
