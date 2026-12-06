@@ -167,7 +167,6 @@ Nothing else. A no-evidence run is optional.
 | Error categories on 100 hand-labelled failures, with Cohen's kappa | Two annotators | Single LLM judge |
 | Flip rate between run A and A2 | Repeat run | New |
 | Schema-selector recall (all gold tables were selected), via `sqlglot` | Log + gold SQL | New; shows where errors start |
-| No-SQL / unanswerable rate | Log | n/a |
 | Tokens and API cost per question | Log | New; reviewers ask for it with multi-agent systems |
 
 Dropped: the LLM judge for SQL (EX is deterministic and is the community standard, which also removes the single-judge criticism). VES/R-VES is reported only if wanted; it is timing-based and noisy on a laptop.
