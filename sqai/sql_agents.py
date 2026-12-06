@@ -1,28 +1,18 @@
-from langchain_community.utilities import SQLDatabase
-from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
+from sqai.database import explain, get_db, run_query
 from sqai.llm import selector_llm, writer_llm, validator_llm
 from sqai.prompts import SCHEMA_SELECTOR_PROMPT, SQL_PROMPT, SQL_VALIDATION_PROMPT
 from sqai.state import AgentState
 from langchain_core.messages import AIMessage
-from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from typing import Literal
 import traceback
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
-import asyncio
-import datetime
-import decimal
 import logging
-import os
 import pandas as pd
 from sqlalchemy import inspect as sqla_inspect
-import litellm
-litellm.drop_params = True
-litellm.request_timeout = 60
-# Create the database connection from the environment URL.
-db = SQLDatabase.from_uri(os.getenv("DATABASE_URL"))
-load_dotenv()
+
+# Failed attempts allowed before giving up (so one retry).
+MAX_RETRIES = 2
 
 
 # Validate the SQL writer's structured response.
@@ -52,7 +42,8 @@ schema_selector_llm = selector_llm.with_structured_output(
     SchemaSelection, method="function_calling")
 schema_selector_chain = schema_selector_prompt | schema_selector_llm
 
-def _add_bridge_tables(selected: list[str], available: list[str]) -> list[str]:
+def _add_bridge_tables(db, selected: list[str],
+                       available: list[str]) -> list[str]:
     """Add any table that joins two selected tables via foreign keys.
 
     The selector LLM often picks the tables a question names but misses
@@ -86,17 +77,27 @@ def schema_selector_node(state: AgentState) -> AgentState:
     # Use the resolved query when a clarification preceded this run.
     user_query = state.get("nl_query") or state["messages"][-1].content
 
-    # Read available table names from the database.
+    # Read available table names from this question's database.
+    db = get_db(state["db_id"])
     available_tables = db.get_usable_table_names()
+
+    # Ablation: skip selection and give the writer the full schema.
+    if not state.get("use_selector", True):
+        state["schema_metadata"] = {
+            "scoped_schema": db.get_table_info(),
+            "tables": available_tables,
+        }
+        return state
 
     try:
         result = schema_selector_chain.invoke({
             "available_tables": ", ".join(available_tables),
             "query": user_query,
+            "evidence": state.get("evidence", ""),
         })
         # Add missing junction tables before scoping the schema.
         selected_tables = _add_bridge_tables(
-            result.relevant_tables, available_tables)
+            db, result.relevant_tables, available_tables)
         # Reject invented table names during schema lookup.
         scoped_schema = db.get_table_info(table_names=selected_tables)
     except Exception as e:
@@ -134,10 +135,10 @@ def sql_writer_node(state: AgentState) -> AgentState:
 
     try:
         # Include the failed SQL and error when retrying.
-        print(f"SCHEMA LENGTH (chars): {len(schema)}")
         result = sql_chain.invoke({
             "schema": schema,
             "user_query": user_query,
+            "evidence": state.get("evidence", ""),
             "previous_sql": state.get("sql_query") or "",
             "previous_error": state.get("sql_error") or "",
         })
@@ -147,111 +148,64 @@ def sql_writer_node(state: AgentState) -> AgentState:
         state["nl_query"] = user_query
         state["sql_error"] = None
     except Exception as e:
-        # Record the failure so the retry loop knows what happened.
+        # Record the failure; the executor counts it as one retry.
         traceback.print_exc()
         state["sql_query"] = None
         state["sql_error"] = str(e)
-        state["retry_count"] = state.get("retry_count", 0) + 1
 
     return state
 
 
-# Configure the MCP server process.
-MCP_SERVER_PARAMS = StdioServerParameters(
-    command=os.getenv("MCP_SERVER_COMMAND", "uvx"),
-    args=(
-        "--with mcp[cli]<2 postgres-mcp --access-mode=restricted"
-    ).split(),
-    env={**os.environ, "DATABASE_URI": os.getenv("DATABASE_URL", "")},
-)
-
-
-async def _call_mcp_tool_async(tool_name: str, arguments: dict) -> str:
-    """Call one MCP tool over a fresh stdio session and return its
-    text. A session per call keeps this usable from the graph's
-    synchronous nodes with no long-lived connection to manage.
-    """
-    async with stdio_client(MCP_SERVER_PARAMS) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            result = await session.call_tool(tool_name, arguments)
-
-    # A tool result is a list of blocks; join their text for parsing.
-    return "\n".join(
-        block.text for block in result.content if getattr(block, "text", None)
-    )
-
-
-def call_mcp_tool(tool_name: str, arguments: dict) -> str:
-    """Sync wrapper so graph nodes can call MCP tools directly."""
-    return asyncio.run(_call_mcp_tool_async(tool_name, arguments))
+def _fail(state: AgentState, reason: str) -> AgentState:
+    """Record a failed attempt so the writer can retry with the reason."""
+    state["sql_error"] = reason
+    state["retry_count"] = state.get("retry_count", 0) + 1
+    if state["retry_count"] >= MAX_RETRIES:
+        state["messages"] = [AIMessage(
+            content="I couldn't write a working query for that after a "
+                    f"few attempts. Last issue: {reason}")]
+    return state
 
 
 def executor_node(state: AgentState) -> AgentState:
     """Validate the writer's SQL, then run it.
 
-    Queries get a plain EXPLAIN (restricted mode rejects ANALYZE),
-    an LLM verdict on plan and semantics, and only then execute_sql.
+    The SQL gets SQLite's EXPLAIN QUERY PLAN (an invalid query fails
+    here), an LLM verdict on plan and semantics, and only then runs.
     Every failure is recorded as a retryable sql_error so the graph
     never crashes.
     """
-
+    db_id = state["db_id"]
     # Whole-body guard so any failure becomes a retry, not a crash.
     try:
-        # Use plain EXPLAIN because restricted mode cannot run ANALYZE.
-        explain_output = call_mcp_tool(
-            "explain_query", {"sql": state["sql_query"], "analyze": False}
-        )
-        # Judge syntax, plan efficiency, and semantic match in one call.
-        validation_prompt = ChatPromptTemplate.from_template(SQL_VALIDATION_PROMPT)
-        validation_chain = validation_prompt | validator_llm.with_structured_output(
-            ExecutorValidation, method="function_calling")
-        result = validation_chain.invoke({
-            "sql": state["sql_query"],
-            "nl_query": state["nl_query"],
-            "explain_output": explain_output,
-        })
+        if not state.get("sql_query"):
+            return _fail(state, state.get("sql_error") or "No SQL written.")
+        explain_output = explain(state["sql_query"], db_id)
 
-        if not result.is_valid:
-            # Return validation feedback to the SQL writer.
-            state["sql_error"] = result.reason
-            state["retry_count"] = state.get("retry_count", 0) + 1
-            if state["retry_count"] >= 2:
-                state["messages"] = [AIMessage(
-                content=f"I couldn't write a working query for that after a few attempts. "
-                    f"Last issue: {result.reason}"
-        )]
-            return state
+        # Ablation: skip the LLM verdict and retry on errors only.
+        if state.get("use_validator", True):
+            # Judge plan efficiency and semantic match in one call.
+            validation_prompt = ChatPromptTemplate.from_template(
+                SQL_VALIDATION_PROMPT)
+            validation_chain = validation_prompt | validator_llm.with_structured_output(
+                ExecutorValidation, method="function_calling")
+            result = validation_chain.invoke({
+                "sql": state["sql_query"],
+                "nl_query": state["nl_query"],
+                "evidence": state.get("evidence", ""),
+                "explain_output": explain_output,
+            })
+            if not result.is_valid:
+                # Return validation feedback to the SQL writer.
+                return _fail(state, result.reason)
 
-        # Run the validated query against the database.
-        raw_result = call_mcp_tool("execute_sql", {"sql": state["sql_query"]})
-
-        # Parse trusted MCP output with restricted eval names.
-        rows = eval(
-            raw_result,
-            {"__builtins__": {}},
-            {"datetime": datetime, "Decimal": decimal.Decimal},
-        )
-
-        state["sql_result"] = pd.DataFrame(rows)
+        # Run the validated query against the read-only database.
+        rows, columns = run_query(state["sql_query"], db_id)
+        state["sql_result"] = pd.DataFrame(rows, columns=columns)
         state["sql_error"] = None
         return state
     except Exception as e:
-        # Retry failures until the executor reaches its limit.
-        if hasattr(e, "exceptions"):
-            detail = "; ".join(
-                f"{type(sub).__name__}: {sub}" for sub in e.exceptions
-            )
-        else:
-            detail = str(e)
-        state["sql_error"] = detail
-        state["retry_count"] = state.get("retry_count", 0) + 1
-        if state["retry_count"] >= 2:
-            state["messages"] = [AIMessage(
-            content=f"I couldn't write a working query for that after a few attempts. "
-                f"Last issue: {detail}"
-    )]
-    return state
+        return _fail(state, f"{type(e).__name__}: {e}")
 
 
 def route_after_executor(state: AgentState) -> str:
@@ -259,6 +213,6 @@ def route_after_executor(state: AgentState) -> str:
     cap is spent, or try the writer again."""
     if state.get("sql_result") is not None:
         return "success"
-    if state.get("retry_count", 0) >= 2:
+    if state.get("retry_count", 0) >= MAX_RETRIES:
         return "end"
     return "retry"

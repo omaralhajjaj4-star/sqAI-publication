@@ -1,0 +1,22 @@
+{
+  "51": "SELECT s.\"MailStreet\", sc.sname\nFROM satscores sc\nJOIN schools s ON sc.cds = s.\"CDSCode\"\nORDER BY sc.\"AvgScrRead\" ASC\nLIMIT 1\t----- bird -----\tcalifornia_schools",
+  "61": "SELECT COUNT(*) FROM schools WHERE City = 'Hickman' AND Charter = 1 AND DOC = 52\t----- bird -----\tcalifornia_schools",
+  "65": "SELECT 100.0 * SUM(CASE WHEN FundingType = 'Locally funded' THEN 1 ELSE 0 END) / COUNT(*) AS pct_locally_funded\nFROM schools\nWHERE County = 'Santa Clara' AND Charter = 1 AND FundingType IS NOT NULL;\t----- bird -----\tcalifornia_schools",
+  "178": "SELECT c.type\nFROM card c\nJOIN disp d ON c.disp_id = d.disp_id\nWHERE d.client_id = 9;\t----- bird -----\tfinancial",
+  "191": "SELECT COUNT(*) FROM loan l JOIN account a ON l.account_id = a.account_id WHERE l.duration = 24 AND a.frequency = 'POPLATEK TYDNE'\t----- bird -----\tfinancial",
+  "209": "SELECT DISTINCT b.bond_type\nFROM atom a\nJOIN connected c ON a.atom_id = c.atom_id\nJOIN bond b ON c.bond_id = b.bond_id\nWHERE a.element = 'cl';\t----- bird -----\ttoxicology",
+  "228": "SELECT ROUND(100.0 * SUM(CASE WHEN element = 'h' THEN 1 ELSE 0 END) / COUNT(atom_id), 4) AS percent FROM atom WHERE molecule_id = 'TR206'\t----- bird -----\ttoxicology",
+  "285": "SELECT a1.element, a2.element\nFROM connected c\nJOIN atom a1 ON a1.atom_id = c.atom_id\nJOIN atom a2 ON a2.atom_id = c.atom_id2\nWHERE c.bond_id = 'TR001_10_11';\t----- bird -----\ttoxicology",
+  "447": "SELECT code FROM sets WHERE type = 'expansion commander';\t----- bird -----\tcard_games",
+  "457": "SELECT purchaseUrls FROM cards WHERE promoTypes = 'bundle';\t----- bird -----\tcard_games",
+  "501": "SELECT c.name\nFROM cards c\nJOIN sets s ON c.setCode = s.code\nWHERE s.name = 'Journey into Nyx Hero''s Path'\nORDER BY c.convertedManaCost DESC\nLIMIT 1;\t----- bird -----\tcard_games",
+  "563": "SELECT p.FavoriteCount\nFROM comments c\nJOIN posts p ON c.PostId = p.Id\nWHERE c.UserId = 3025\n  AND c.CreationDate = '2014-04-23 20:29:39'\t----- bird -----\tcodebase_community",
+  "864": "SELECT COUNT(*) FROM results r JOIN races ra ON r.\"raceId\" = ra.\"raceId\" WHERE ra.date = '2015-11-29' AND r.time IS NOT NULL\t----- bird -----\tformula_1",
+  "1116": "SELECT player_name FROM Player WHERE height = (SELECT MAX(height) FROM Player);\t----- bird -----\teuropean_football_2",
+  "1209": "SELECT DISTINCT p.\"Diagnosis\" FROM \"Patient\" p JOIN \"Laboratory\" l ON p.\"ID\" = l.\"ID\" WHERE l.\"GPT\" > 60 ORDER BY p.\"Birthday\" ASC\t----- bird -----\tthrombosis_prediction",
+  "1309": "SELECT e.ID, NULL AS \"PLT\" FROM Examination e WHERE e.Diagnosis = 'MCTD'\t----- bird -----\tthrombosis_prediction",
+  "1385": "SELECT m.first_name, m.last_name FROM member m JOIN income i ON m.member_id = i.link_to_member WHERE i.amount > 40\t----- bird -----\tstudent_club",
+  "1508": "SELECT COUNT(*) FROM transactions_1k t JOIN gasstations g ON t.GasStationID = g.GasStationID WHERE g.Country = 'CZE' AND t.Price > 1000\t----- bird -----\tdebit_card_specializing",
+  "1516": "SELECT COUNT(*) FROM transactions_1k WHERE Date = '2012-08-26' AND Time < '13:00:00'\t----- bird -----\tdebit_card_specializing",
+  "1518": "SELECT g.Country\nFROM transactions_1k t\nJOIN gasstations g ON t.GasStationID = g.GasStationID\nWHERE t.Date = '2012-08-24' AND t.Time = '12:42:00'\t----- bird -----\tdebit_card_specializing"
+}

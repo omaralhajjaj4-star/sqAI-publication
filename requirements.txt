@@ -22,6 +22,7 @@ xlsxwriter>=3.2.9
 openpyxl>=3.1.5
 
 # Evaluation harness
+func_timeout
 langsmith
 openevals
 sqlglot

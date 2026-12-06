@@ -43,7 +43,7 @@ graph_builder.add_edge("schema_selector", "sql_writer")
 
 graph_builder.add_edge("sql_writer", "executor")
 
-# Validate and run SQL through the MCP-backed executor.
+# Validate and run SQL on the read-only SQLite file.
 graph_builder.add_node("executor", executor_node)
 
 # A good result feeds the EDA node; exhausted retries just end.
@@ -78,6 +78,22 @@ graph_builder.add_conditional_edges(
 )
 
 graph = graph_builder.compile()
+
+# SQL-only pipeline for the BIRD evaluation: every BIRD question is a
+# SQL question, so the supervisor, EDA and dashboard are skipped.
+sql_builder = StateGraph(AgentState)
+sql_builder.add_node("schema_selector", schema_selector_node)
+sql_builder.add_node("sql_writer", sql_writer_node)
+sql_builder.add_node("executor", executor_node)
+sql_builder.add_edge(START, "schema_selector")
+sql_builder.add_edge("schema_selector", "sql_writer")
+sql_builder.add_edge("sql_writer", "executor")
+sql_builder.add_conditional_edges(
+    "executor",
+    route_after_executor,
+    {"retry": "sql_writer", "success": END, "end": END},
+)
+sql_graph = sql_builder.compile()
 
 
 def _print_result(label, state):

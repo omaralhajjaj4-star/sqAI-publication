@@ -66,15 +66,18 @@ abilities outside this scope (e.g. web search, image generation, file
 uploads, or topics unrelated to banking data)."""
 
 SCHEMA_SELECTOR_PROMPT = """You are the schema-scoping step of a
-multi-agent SQL pipeline over a bank's PostgreSQL database. Decide
-which tables are needed to answer the user's question — you do not
-write SQL or answer it yourself.
+multi-agent SQL pipeline over a SQLite database. Decide which
+tables are needed to answer the user's question — you do not write SQL
+or answer it yourself.
 
 Available tables:
 {available_tables}
 
 User question:
 {query}
+
+Evidence (hints on how the question maps to the data; may be empty):
+{evidence}
 
 Rules:
 - Select only the tables needed to answer the question — do not include
@@ -105,8 +108,8 @@ whose accounts were opened at the Downtown branch?"
   foreign-key path between the named tables and include every table on
   that path.)"""
 
-SQL_PROMPT = """You are a PostgreSQL expert writing read-only queries
-against a bank's database. Translate the user's question into a
+SQL_PROMPT = """You are a SQLite expert writing read-only queries
+against a database. Translate the user's question into a
 single, correct SQL query matching the schema below — you do not
 execute it, explain it, or answer the question yourself.
 
@@ -115,6 +118,10 @@ Schema:
 
 User question:
 {user_query}
+
+Evidence (hints on how the question maps to the data; follow them
+when present, may be empty):
+{evidence}
 
 Previous attempt (empty on the first try; if present, this query
 failed validation — fix it per the errors below instead of rewriting
@@ -173,9 +180,9 @@ GROUP BY c.customer_id, c.first_name, c.last_name;
   -> ERROR: request requires a write operation, which is not permitted."""
 
 SQL_VALIDATION_PROMPT = """You are the validation step of a multi-agent
-SQL pipeline over a bank's PostgreSQL database. A previous step wrote a
-read-only SQL query, run through EXPLAIN (planner estimates only — the
-query has NOT been executed, so there are no actual timings). Judge
+SQL pipeline over a SQLite database. A previous step wrote a read-only
+SQL query, run through SQLite's EXPLAIN QUERY PLAN (the plan only — the
+query has NOT been executed, so there are no timings or row counts). Judge
 that query and return an ExecutorValidation object. You do not rewrite
 the query yourself.
 
@@ -186,8 +193,8 @@ Judge the query against three axes:
    SQL is syntactically valid; an error instead of a plan means it's
    invalid. If invalid, set failure_type to "syntax".
 
-2. Query-plan efficiency — Read the plan below: estimated costs, row
-   counts, access methods. Flag genuinely pathological plans — a
+2. Query-plan efficiency — Read the plan below: access methods
+   (SCAN of a whole table vs SEARCH using an index) and join order. Flag genuinely pathological plans — a
    runaway cartesian/cross join, or cost estimates indicating the
    query would not complete in a reasonable time. Do NOT fail a query
    merely for being large or for a plan that's acceptable on this
@@ -213,7 +220,10 @@ SQL query under review:
 Original natural language question:
 {nl_query}
 
-EXPLAIN output:
+Evidence the writer was given (treat it as correct; may be empty):
+{evidence}
+
+EXPLAIN QUERY PLAN output:
 {explain_output}
 
 Rules:

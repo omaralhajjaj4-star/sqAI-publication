@@ -22,6 +22,13 @@ class AgentState(TypedDict):
         description="True only if the user explicitly asked for a chart, "
                     "graph, visualization, or dashboard in this message."
     )
+    # BIRD inputs: which database the question targets, and its hint.
+    db_id: str
+    evidence: str
+    # Ablation switches; both default to True when absent.
+    use_selector: bool
+    use_validator: bool
+
     # Store SQL pipeline inputs and results.
     schema_metadata: dict[str, Any] | None
     sql_query: str | None

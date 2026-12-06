@@ -65,7 +65,10 @@ def make_llm(setting: str):
         api_key=os.environ[key_name],
         temperature=0,
         max_retries=3,
-        extra_body=extra_body)
+        extra_body=extra_body,
+        # LangChain sends parallel_tool_calls with structured output, but
+        # DeepInfra does not list it, so pinned OpenRouter calls fail.
+        disabled_params={"parallel_tool_calls": None})
 
 
 # Supervisor: routes GUI requests (not used in the BIRD runs).
