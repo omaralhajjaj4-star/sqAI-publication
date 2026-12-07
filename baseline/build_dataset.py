@@ -2,20 +2,24 @@
 # question and writer, with its scores, retries, the gold answer and ours.
 # No model calls; it only runs SQL on the local databases, so it is free to
 # re-run. Run from the repo root: python -m baseline.build_dataset
+# For the no-supervisor run add its folder:
+# python -m baseline.build_dataset baseline/results_no_supervisor
 
 
 import csv
 import json
 import os
 import sqlite3
+import sys
 from collections import Counter, defaultdict
 
 from evaluation.bird_data import load_split
 from evaluation.bird_score import execution_accuracy
 from sqai.database import run_query
 
-results_dir = "baseline/results"
-dataset_path = "baseline/results/dataset.csv"
+# Each condition has its own folder and its own dataset.csv inside it.
+results_dir = sys.argv[1] if len(sys.argv) > 1 else "baseline/results"
+dataset_path = os.path.join(results_dir, "dataset.csv")
 # Enough rows to see what went wrong without making the table unreadable.
 rows_shown = 20
 

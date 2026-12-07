@@ -4,6 +4,8 @@
 # real model calls, so it costs money; finished writers are skipped.
 # Run from the repo root: python -m baseline.run_baseline
 # Then build the analysis table: python -m baseline.build_dataset
+# Add --no-supervisor to send every question straight to the schema
+# selector; those runs go to baseline/results_no_supervisor instead.
 
 
 import json
@@ -20,10 +22,21 @@ from evaluation.bird_data import load_split
 from evaluation.bird_run import fatal_status, git, packages
 from evaluation.call_log import CallLog, add_hosts
 from sqai.chat_graph import chat_graph
+from sqai.graph import sql_graph
 from sqai.llm import max_tokens, models, read_setting, temperature
 from sqai.state import max_attempts
 
-results_dir = "baseline/results"
+# The supervisor is on unless --no-supervisor is given, so the default run
+# stays as before; each condition keeps its own results folder.
+no_supervisor = "--no-supervisor" in sys.argv
+if no_supervisor:
+    results_dir = "baseline/results_no_supervisor"
+    condition = "no_supervisor"
+    graph = sql_graph
+else:
+    results_dir = "baseline/results"
+    condition = "supervisor_to_executor"
+    graph = chat_graph
 workers = 4
 # The four writers the paper compares; the other agents' models come from .env.
 writers = ["deepseek:deepseek-flash", "novita:zai-org/glm-5.3-flash",
@@ -35,16 +48,18 @@ def answer(item: dict) -> dict:
     """Send one question through the agents and build its log row."""
     log = CallLog()
     start = time.monotonic()
-    # The supervisor reads the question as a chat message, like in the app.
+    # The supervisor reads the question as a chat message, like in the app;
+    # without it, the selector reads the question directly.
     state = {
         "messages": [HumanMessage(content=item["question"])],
+        "question": item["question"],
         "db_id": item["db_id"],
         "evidence": item["evidence"],
         "retry_count": 0,
     }
     first_sql, final, attempts = None, {}, 0
-    for update in chat_graph.stream(state, {"callbacks": [log]},
-                                    stream_mode="updates"):
+    for update in graph.stream(state, {"callbacks": [log]},
+                               stream_mode="updates"):
         for node, values in update.items():
             final.update(values)
             # Each writer run is one attempt; the first answer is kept for
@@ -60,7 +75,8 @@ def answer(item: dict) -> dict:
         "question_id": item["question_id"],
         "db_id": item["db_id"],
         "difficulty": item["difficulty"],
-        "route": final.get("route"),
+        # With no supervisor every question goes to SQL.
+        "route": "sql_question" if no_supervisor else final.get("route"),
         "first_sql": first_sql or "",
         "sql": final.get("sql_query") or "",
         "attempts": attempts,
@@ -96,7 +112,7 @@ def run_writer():
     # Everything needed to say exactly how this run was made.
     settings = {
         "split": "baseline",
-        "condition": "supervisor_to_executor",
+        "condition": condition,
         "models": {**models, "router": read_setting("SQAI_ROUTER_MODEL")},
         "temperature": temperature,
         "max_tokens": max_tokens,
@@ -147,12 +163,13 @@ def main():
     """Run the baseline once per writer, each in its own process."""
     # The models are read from .env when sqai.llm is imported, so each writer
     # gets a fresh process with SQAI_WRITER_MODEL set to it.
-    if sys.argv[1:] == ["one"]:
+    if "one" in sys.argv:
         run_writer()
         return
     for writer_model in writers:
         result = subprocess.run(
-            [sys.executable, "-m", "baseline.run_baseline", "one"],
+            [sys.executable, "-m", "baseline.run_baseline", "one",
+             *sys.argv[1:]],
             env={**os.environ, "SQAI_WRITER_MODEL": writer_model})
         # One writer failing (e.g. no credit) should not stop the others.
         if result.returncode:
