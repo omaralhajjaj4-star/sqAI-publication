@@ -1,5 +1,5 @@
-# Runs the 50 baseline questions through every agent except the dashboard
-# (supervisor, schema selector, SQL writer, validator and executor, EDA) and
+# Runs the 50 baseline questions through the supervisor, schema selector, SQL
+# writer and validator/executor (EDA and the dashboard are left out) and
 # logs one row per question, once for each of the four writers. This makes
 # real model calls, so it costs money; finished writers are skipped.
 # Run from the repo root: python -m baseline.run_baseline
@@ -43,7 +43,6 @@ def answer(item: dict) -> dict:
         "retry_count": 0,
     }
     first_sql, final, attempts = None, {}, 0
-    eda_status, eda_reply = "not_run", ""
     for update in chat_graph.stream(state, {"callbacks": [log]},
                                     stream_mode="updates"):
         for node, values in update.items():
@@ -54,14 +53,8 @@ def answer(item: dict) -> dict:
                 attempts += 1
                 if first_sql is None:
                     first_sql = values.get("sql_query") or ""
-            # EDA only runs once the SQL has passed the checks and run.
-            if node == "eda":
-                eda_ok = values.get("eda_summary") is not None
-                eda_status = "ok" if eda_ok else "failed"
-                eda_reply = values["messages"][-1].content
-        # Stop once EDA is done so the dashboard never runs, even if the
-        # supervisor thought charts were asked for.
-        if "eda" in update:
+        # Stop once the SQL has run, so EDA and the dashboard never start.
+        if final.get("sql_result") is not None:
             break
     return {
         "question_id": item["question_id"],
@@ -75,8 +68,6 @@ def answer(item: dict) -> dict:
         "retries": max(attempts - 1, 0),
         "last_error": final.get("sql_error"),
         "tables": (final.get("schema_metadata") or {}).get("tables"),
-        "eda_status": eda_status,
-        "eda_reply": eda_reply,
         "seconds": round(time.monotonic() - start, 1),
         "calls": add_hosts(log.calls),
     }
@@ -105,10 +96,8 @@ def run_writer():
     # Everything needed to say exactly how this run was made.
     settings = {
         "split": "baseline",
-        "condition": "all_agents_no_dashboard",
-        "models": {**models,
-                   "router": read_setting("SQAI_ROUTER_MODEL"),
-                   "coder": read_setting("SQAI_CODER_MODEL")},
+        "condition": "supervisor_to_executor",
+        "models": {**models, "router": read_setting("SQAI_ROUTER_MODEL")},
         "temperature": temperature,
         "max_tokens": max_tokens,
         "max_attempts": max_attempts,

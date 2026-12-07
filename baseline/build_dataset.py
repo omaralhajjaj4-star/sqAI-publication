@@ -24,12 +24,12 @@ rows_shown = 20
 columns = [
     "writer", "question_id", "db_id", "level",
     "ex", "ex_first", "outcome", "jaccard", "jaccard_first",
-    "route", "attempts", "retries", "last_error", "eda_status",
+    "route", "attempts", "retries", "last_error",
     "gold_row_count", "pred_row_count",
     "calls", "input_tokens", "output_tokens", "seconds",
     "condition",
     "tables", "question", "evidence", "gold_sql", "first_sql", "final_sql",
-    "gold_rows", "pred_rows", "eda_reply",
+    "gold_rows", "pred_rows",
 ]
 
 # What happened between the first try and the final answer.
@@ -94,7 +94,6 @@ def build_rows(writer: str, questions: dict) -> list[dict]:
             "attempts": row["attempts"],
             "retries": row["retries"],
             "last_error": row["last_error"] or "",
-            "eda_status": row["eda_status"],
             # Empty means the query failed, not that it returned no rows.
             "gold_row_count": "" if gold_rows is None else len(gold_rows),
             "pred_row_count": "" if pred_rows is None else len(pred_rows),
@@ -115,7 +114,6 @@ def build_rows(writer: str, questions: dict) -> list[dict]:
                                     default=str),
             "pred_rows": json.dumps((pred_rows or [])[:rows_shown],
                                     default=str),
-            "eda_reply": row["eda_reply"],
         })
     return table
 
@@ -138,7 +136,6 @@ def summarise(writer: str, table: list[dict]):
               f"Jaccard {sum(r['jaccard'] for r in group) / n:.3f}")
     print("  Outcomes:", dict(Counter(r["outcome"] for r in table)))
     print("  Supervisor routes:", dict(Counter(r["route"] for r in table)))
-    print("  EDA:", dict(Counter(r["eda_status"] for r in table)))
 
 
 def main():
