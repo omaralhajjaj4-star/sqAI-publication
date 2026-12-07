@@ -1,17 +1,16 @@
 {
   "split": "baseline",
-  "condition": "all_agents_no_dashboard",
+  "condition": "supervisor_to_executor",
   "models": {
     "selector": "openrouter:openai/gpt-oss-20b",
     "writer": "deepseek:deepseek-flash",
     "validator": "openrouter:openai/gpt-oss-20b",
-    "router": "openrouter:openai/gpt-oss-20b",
-    "coder": "novita:qwen/qwen3.8-flash"
+    "router": "openrouter:openai/gpt-oss-20b"
   },
   "temperature": 0,
   "max_tokens": 2048,
   "max_attempts": 3,
-  "git_commit": "d9e05ba0177e269ed3e890b26ed02ad7848c9ae6",
+  "git_commit": "3cb3bf198e84325c63fa620c4fc77a92eefd91ec",
   "git_dirty": false,
   "python": "3.14.9",
   "packages": {
