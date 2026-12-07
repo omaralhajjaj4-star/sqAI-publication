@@ -47,12 +47,20 @@ def explain(sql: str, db_id: str) -> str:
     return "\n".join(str(row) for row in rows)
 
 
-def run_query(sql: str, db_id: str) -> list[tuple]:
-    """Run a query and return its rows, giving up after the time limit."""
+def run_query_with_columns(sql: str,
+                           db_id: str) -> tuple[list[str], list[tuple]]:
+    """Run a query and return its column names and rows, with a time limit."""
     deadline = time.monotonic() + query_timeout_s
     with closing(_connect(db_id)) as conn:
         # SQLite calls this every so often and stops the query once it
         # returns True, i.e. once time is up.
         conn.set_progress_handler(
             lambda: time.monotonic() > deadline, 10_000)
-        return conn.execute(sql).fetchall()
+        cursor = conn.execute(sql)
+        rows = cursor.fetchall()
+        return [col[0] for col in cursor.description or []], rows
+
+
+def run_query(sql: str, db_id: str) -> list[tuple]:
+    """Run a query and return only its rows."""
+    return run_query_with_columns(sql, db_id)[1]

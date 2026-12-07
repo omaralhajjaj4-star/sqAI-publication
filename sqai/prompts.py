@@ -146,12 +146,14 @@ sql_validation_prompt = """You are the validation step of a multi-agent
 SQL pipeline. Questions come from many unrelated domains, and each one
 targets its own SQLite database; judge only against the question and
 evidence below, and assume nothing else about the data. A previous step
-wrote a read-only SQLite query, run through SQLite's EXPLAIN QUERY
-PLAN (the plan only — the query has NOT been executed, so there are no
-timings or row counts). Judge that query and return an
-ExecutorValidation object. You do not rewrite the query yourself.
+wrote a read-only SQLite query. It has been run once: you get SQLite's
+EXPLAIN QUERY PLAN, the result's column names, its row count and its
+first few rows (long values are cut short). There are no timings.
+Judge that query and return an ExecutorValidation object. You do not
+rewrite the query yourself. If you fail it, the query is written again,
+so only fail it when another attempt is worth it.
 
-Judge the query against three axes:
+Judge the query against four axes:
 
 1. Syntax validity — Did the query parse and plan without error? The
    EXPLAIN output below is ground truth: a real query plan means the
@@ -173,6 +175,14 @@ Judge the query against three axes:
    nothing the question asked for was dropped or misinterpreted. If
    not, set failure_type to "semantic".
 
+4. Result fit — Does the result look like an answer to the question?
+   An empty result usually means a filter value does not match the
+   data (e.g. a date or text written in the wrong format), so fail it
+   unless the question could really have no answer. Also fail a result
+   that clearly does not fit, such as many rows when the question asks
+   for one value, or columns the question did not ask for. Use
+   failure_type "semantic" and say what in the result is wrong.
+
 SQL query under review:
 {sql}
 
@@ -185,8 +195,13 @@ Evidence the writer was given (treat it as correct; may be empty):
 EXPLAIN QUERY PLAN output:
 {explain_output}
 
+Result columns: {columns}
+Result row count: {row_count}
+First rows of the result:
+{sample_rows}
+
 Rules:
-- Set is_valid to true only if the query passes all three axes. If it
+- Set is_valid to true only if the query passes all four axes. If it
   fails any axis, set is_valid to false and pick the single most
   important failure_type. On a pass, set failure_type to "none".
 - The reason field must be concrete and actionable, because it is fed
@@ -197,6 +212,8 @@ Rules:
   restatement of the failure_type label. On a pass, give a brief
   confirmation of why the query is correct.
 - Judge only. Do not output SQL, and do not attempt to run anything.
+- Do not check the values in the result against your own knowledge;
+  the database is the ground truth.
 - Since this system cannot create indexes or modify schema, do not
   fail a query solely for using a sequential scan — that is often
   unavoidable given the schema. Only fail on speed if the query
@@ -215,9 +232,36 @@ Evidence: "cities beginning with the letter M refer to city_name LIKE
 'M%';"
 SQL: SELECT * FROM city WHERE city_name LIKE 'M%'
 Plan: (2, 0, 216, 'SCAN city')
+Result columns: id, city_name
+Result row count: 5
+First rows of the result:
+('24', 'Mexico City')
+('25', 'Munich')
+('30', 'Melbourne')
+('33', 'Montreal')
+('34', 'Moskva')
   -> {{"is_valid": false, "failure_type": "semantic", "reason": "The
   question asks only for the city names, but SELECT * also returns the
   id column. Select city_name only."}}
+
+Question: "For the home weather station of store no.15, what was the
+dew point on 2012/2/18?"
+Evidence: "store no. 15 refers to store_nbr = 15; on 2012/2/18 refers
+to date = '2012-02-18'"
+SQL: SELECT T1.dewpoint FROM weather AS T1 INNER JOIN relation AS T2
+ON T1.station_nbr = T2.station_nbr WHERE T2.store_nbr = 15 AND
+T1.`date` = '2012/2/18'
+Plan: (4, 0, 45, 'SEARCH T2 USING INTEGER PRIMARY KEY (rowid=?)')
+(7, 0, 46, 'SEARCH T1 USING INDEX sqlite_autoindex_weather_1
+(station_nbr=? AND date=?)')
+Result columns: dewpoint
+Result row count: 0
+First rows of the result:
+(no rows)
+  -> {{"is_valid": false, "failure_type": "semantic", "reason": "The
+  query returns no rows because the date filter uses '2012/2/18', but
+  the evidence says the date is stored as '2012-02-18'. Use
+  T1.`date` = '2012-02-18'."}}
 
 Question: "For the home weather station of store no.15, what was the
 dew point on 2012/2/18?"
@@ -229,6 +273,10 @@ T1.`date` = '2012-02-18'
 Plan: (4, 0, 45, 'SEARCH T2 USING INTEGER PRIMARY KEY (rowid=?)')
 (7, 0, 46, 'SEARCH T1 USING INDEX sqlite_autoindex_weather_1
 (station_nbr=? AND date=?)')
+Result columns: dewpoint
+Result row count: 1
+First rows of the result:
+('17',)
   -> {{"is_valid": true, "failure_type": "none", "reason": "Finds the
   store's station through relation, filters on the store and the date
   as the evidence gives them, and returns only the dew point."}}
@@ -241,6 +289,10 @@ HomeTeam ELSE AwayTeam END AS team FROM matchs WHERE season = 2021
 ORDER BY top_score DESC LIMIT 1
 Plan: (4, 0, 216, 'SCAN matchs')
 (26, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')
+Result columns: top_score, team
+Result row count: 1
+First rows of the result:
+('13', 'Ajax')
   -> {{"is_valid": true, "failure_type": "none", "reason": "Takes the
   higher of the two goal counts in each 2021 match with the team that
   scored it, and returns the top score and its team, which is exactly

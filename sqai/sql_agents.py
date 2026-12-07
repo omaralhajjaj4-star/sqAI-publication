@@ -10,7 +10,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import inspect as sqla_inspect
 
-from sqai.database import explain, get_db, run_query
+from sqai.database import explain, get_db, run_query_with_columns
 from sqai.llm import selector_llm, validator_llm, writer_llm
 from sqai.prompts import (schema_selector_prompt, sql_prompt,
                           sql_validation_prompt)
@@ -21,6 +21,9 @@ from sqai.state import AgentState, max_attempts
 malformed_output = (OutputParserException, ValidationError)
 # These come from SQLite: broken SQL, a timeout, or an attempt to write.
 sql_errors = (sqlite3.Error, sqlite3.Warning)
+# How much of the result the validator sees: a few rows, values cut short.
+preview_rows = 5
+preview_chars = 50
 
 
 class SQLWriterOutput(BaseModel):
@@ -152,13 +155,14 @@ def _fail(state: AgentState, reason: str) -> AgentState:
 
 
 def executor_node(state: AgentState) -> AgentState:
-    """Check the SQL (plan, then the validator) and run it if it passes."""
+    """Run the SQL, then let the validator judge it with its result."""
     sql, db_id = state.get("sql_query"), state["db_id"]
     if not sql:
         return _fail(state, state.get("sql_error") or "No SQL written.")
     try:
         # Broken SQL already fails here, before any model is asked.
         plan = explain(sql, db_id)
+        columns, rows = run_query_with_columns(sql, db_id)
         # In the no-validator ablation only SQLite errors cause a retry.
         if state.get("use_validator", True):
             verdict = _invoke(validator_chain, {
@@ -166,10 +170,16 @@ def executor_node(state: AgentState) -> AgentState:
                 "nl_query": state["question"],
                 "evidence": state.get("evidence", ""),
                 "explain_output": plan,
+                "columns": ", ".join(columns),
+                "row_count": len(rows),
+                # Only the first few rows, with long values cut short.
+                "sample_rows": "\n".join(
+                    str(tuple(str(v)[:preview_chars] for v in row))
+                    for row in rows[:preview_rows]) or "(no rows)",
             })
             if not verdict.is_valid:
                 return _fail(state, verdict.reason)
-        state["sql_result"] = run_query(sql, db_id)
+        state["sql_result"] = rows
         state["sql_error"] = None
     except sql_errors as e:
         return _fail(state, f"SQLite error: {e}")
