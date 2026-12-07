@@ -61,6 +61,97 @@ conditions (inclusive selector and no selector).
 | S2 | 2026-12-07 | 7fcb825 | The schema selector prompt now aims for more tables rather than fewer: when unsure include the table, always include bridge tables, prefer a superset. Wording only, no column names. The examples follow the new rule. | The selector missed a table the gold SQL needed in 13 of the 52 SQL failures. | `sqai/prompts.py` |
 | S3 | 2026-12-07 | a6dafc2 | The executor now runs the query first and gives the validator the column names, row count and up to 5 rows (values cut to 50 characters). An empty or ill-fitting result can send it back for another try; an SQL error still does. The cap stays at max_attempts = 3. | The validator never saw any rows, and nothing reacted to an empty result. | `sqai/sql_agents.py`, `sqai/database.py`, `sqai/prompts.py` |
 | S4 | 2026-12-07 | a9ef403 | Removed the schema selector from the BIRD graph (`sql_graph`); the writer now reads the full schema. The chat graph and the selector test runners keep it, so their results can still be rerun. | On the 50 selector test questions, EX without the selector vs with it: deepseek-flash 0.76 vs 0.74, gemma-4-31b-it 0.82 vs 0.78, glm-5.3-flash 0.78 vs 0.72, qwen3.8-flash 0.84 vs 0.74. No difference was significant, but none got worse and the runs used fewer tokens. The largest dev schema is about 4.7k tokens. | `sqai/graph.py`, `sqai/sql_agents.py`, `evaluation/bird_run.py`, `README.md` |
+| S5 | 2026-12-07 | 8ce1646 | The validator's result check (axis 4) now lists five precise checks, plus two rules against false rejections. Wording only, see S5 below. | The validator passed 71 of the 91 wrong runs in the selector test without a retry, and wrongly failed one right answer. | `sqai/prompts.py` |
+
+### S5: a stricter validator
+
+**Motivation.** After S3 the validator sees the column names, the row
+count and up to 5 rows of the first result. In the selector test (50
+tune questions, 4 models, 2 conditions, 400 runs) 91 runs were wrong,
+and the validator passed 71 of them on the first try. Most of these
+mistakes could be seen from the question, the evidence and the first
+rows alone, without the gold answer:
+
+1. An empty result was passed, even though the prompt already had an
+   empty-result example (train 765).
+2. Extra helper columns were returned next to the asked ones, such as a
+   label next to the rating or the rating next to the title (train
+   1687, 737, 8195).
+3. An integer was divided by an integer, so SQLite dropped the
+   decimals (an average age of 24 instead of 24.985) (train 4970,
+   8195).
+4. The evidence formula was flipped: the top and bottom of a
+   percentage were swapped, giving 80.0 instead of 0.17 (train 1699).
+5. The filter was applied after a global maximum instead of before it,
+   which returned nothing (train 765).
+
+It also failed one right answer: qwen3.8-flash on train 1824 wrote
+exactly the evidence formula (`HAVING COUNT(Season_Year) > 1`), the
+validator said it did not check that the seasons were consecutive, and
+the retries moved away from the right answer.
+
+**Change.** The old axis 4 had one general sentence on empty results
+and ill-fitting results. It now reads:
+
+> 4. Result fit — Does the result look like an answer to the question?
+> Go through each check below. If one clearly applies, fail with
+> failure_type "semantic" and say what to change.
+> a. Empty result: a row count of 0 almost always means a filter value
+> does not match the data (a date or text written in another format) or
+> a filter in the wrong place (see e). Fail it unless the question
+> itself says there may be no match.
+> b. Only the asked columns: return one column for each thing the
+> question asks for, and nothing else. Fail a result with extra columns
+> such as ids, names, counts, or the value used only to sort, filter or
+> pick the top row, unless the question asks for that value too.
+> c. Integer division: in SQLite an integer divided by an integer drops
+> the decimals (7 / 2 gives 3). If the query divides with / for an
+> average, ratio or percentage, and neither side is a REAL
+> (CAST(... AS REAL), or a number such as 100.0 or 29.0), fail it and
+> ask for CAST(... AS REAL) on the top of the division. AVG() already
+> keeps the decimals.
+> d. Evidence formula: if the evidence gives a formula (for example
+> DIVIDE(COUNT(x WHERE ...), COUNT(y)) * 100), check that the query
+> uses the same top part, bottom part and scaling, the right way round,
+> and filters the bottom part the way the evidence says. Fail it if
+> they are swapped or changed.
+> e. Filter before the top value: when the question asks for the
+> highest or lowest value within a group ("the PG movie with the
+> richest actor"), the group's filter must apply before MAX, MIN or
+> ORDER BY ... LIMIT. Fail a query that takes the top value over the
+> whole table in a subquery and only then filters, since it finds the
+> wrong row or none at all.
+> Do not fail a result for anything else here: column names or
+> aliases, column order, row order when no order is asked for,
+> DISTINCT, or the number of decimals are all fine.
+
+Two rules were added to the end of the rules list, to keep false
+rejections down (train 1824):
+
+> - The evidence defines what words in the question mean. A query that
+> follows the evidence is right even if the question seems to ask for
+> more (e.g. evidence "2 consecutive seasons refers to count(year) >
+> 1" makes HAVING COUNT(year) > 1 correct). Never fail it for that.
+> - A wrong failure costs a retry that can turn a right answer wrong.
+> Only fail when you can point to the exact problem in the query or the
+> result; when in doubt, pass it.
+
+Check (a) to (e) map to failures 1 to 5 above. The validator prompt
+grows from about 1,850 to 2,330 tokens (o200k_base tokenizer, before
+the query, evidence, plan and rows are filled in).
+
+**Not changed.** The validator still never sees the gold query or the
+gold result, and it does not rewrite SQL. Axes 1 to 3 (syntax, query
+plan, semantic match), the four worked examples, the output format,
+the executor code, the number of rows shown (5) and the retry cap
+(max_attempts = 3) are the same. The writer prompt is not touched by
+this change.
+
+**To evaluate.** Rerun the same 50 selector test questions on the same
+4 models without the selector (the S4 pipeline), and compare with the
+no-selector results: EX per model (McNemar on the paired questions),
+how many wrong runs the validator now fails, and how many right first
+answers it now wrongly fails.
 
 ## Held-out checkpoints
 
