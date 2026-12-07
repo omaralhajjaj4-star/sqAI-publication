@@ -21,7 +21,7 @@ sqai/                 Agent pipeline (importable package)
   database.py           Read-only access to the BIRD SQLite files
 data_prep/            Download BIRD and build the question sets
 baseline/             The 50-question baseline set, its sampler, the
-                      run (all writers, with or without the supervisor)
+                      run (all models, with or without the supervisor)
                       and the dataset.csv / no_supervisor_dataset.csv builder
 evaluation/           BIRD runner and scorer
   bird_data.py          Loads a split (dev, ablation, tune, heldout, baseline)

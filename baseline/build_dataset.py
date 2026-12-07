@@ -1,5 +1,5 @@
-# Turns every writer's baseline log into one table to analyse: one row per
-# question and writer, with its scores, retries, the gold answer and ours.
+# Turns every model's baseline log into one table to analyse: one row per
+# question and model, with its scores, retries, the gold answer and ours.
 # No model calls; it only runs SQL on the local databases, so it is free to
 # re-run. Run from the repo root: python -m baseline.build_dataset
 # For the no-supervisor run add its folder:
@@ -29,7 +29,7 @@ rows_shown = 20
 # Short numbers first so the table is easy to sort and filter; long text
 # goes last.
 columns = [
-    "writer", "question_id", "db_id", "level",
+    "model", "question_id", "db_id", "level",
     "ex", "ex_first", "outcome", "jaccard", "jaccard_first",
     "route", "attempts", "retries", "last_error",
     "gold_row_count", "pred_row_count",
@@ -66,9 +66,9 @@ def jaccard(gold: list[tuple] | None, pred: list[tuple] | None) -> float:
     return round(len(gold & pred) / len(gold | pred), 4)
 
 
-def build_rows(writer: str, questions: dict) -> list[dict]:
-    """Score one writer's run and return its rows of the table."""
-    out = os.path.join(results_dir, writer)
+def build_rows(model: str, questions: dict) -> list[dict]:
+    """Score one model's run and return its rows of the table."""
+    out = os.path.join(results_dir, model)
     with open(os.path.join(out, "manifest.json")) as f:
         manifest = json.load(f)
     with open(os.path.join(out, "log.jsonl")) as f:
@@ -87,11 +87,11 @@ def build_rows(writer: str, questions: dict) -> list[dict]:
         pred_rows = fetch_rows(row["sql"], row["db_id"])
         first_rows = fetch_rows(row["first_sql"], row["db_id"])
         # The first DeepSeek run still had EDA; its calls are left out so the
-        # cost compares fairly across writers.
+        # cost compares fairly across models.
         calls = [c for c in row["calls"] if c["step"] != "eda"]
         usage = [call.get("usage") or {} for call in calls]
         table.append({
-            "writer": writer,
+            "model": model,
             "question_id": row["question_id"],
             "db_id": row["db_id"],
             "level": int(row["difficulty"].split()[-1]),
@@ -128,9 +128,9 @@ def build_rows(writer: str, questions: dict) -> list[dict]:
     return table
 
 
-def summarise(writer: str, table: list[dict]):
-    """Print one writer's scores by level, to check the run at a glance."""
-    print(writer)
+def summarise(model: str, table: list[dict]):
+    """Print one model's scores by level, to check the run at a glance."""
+    print(model)
     by_level = defaultdict(list)
     for r in table:
         by_level[f"level {r['level']}"].append(r)
@@ -149,23 +149,23 @@ def summarise(writer: str, table: list[dict]):
 
 
 def main():
-    """Score every writer's run and save them all in one table."""
+    """Score every model's run and save them all in one table."""
     # The gold SQL and the evidence come from BIRD's train.json.
     questions = {q["question_id"]: q for q in load_split("baseline")}
-    # Every writer folder that has a log, in a fixed order.
-    writers = sorted(w for w in os.listdir(results_dir) if os.path.isfile(
+    # Every model folder that has a log, in a fixed order.
+    models = sorted(w for w in os.listdir(results_dir) if os.path.isfile(
         os.path.join(results_dir, w, "log.jsonl")))
     table = []
-    for writer in writers:
-        rows = build_rows(writer, questions)
-        summarise(writer, rows)
+    for model in models:
+        rows = build_rows(model, questions)
+        summarise(model, rows)
         table += rows
 
     with open(dataset_path, "w", newline="", encoding="utf-8") as f:
         writer_csv = csv.DictWriter(f, fieldnames=columns)
         writer_csv.writeheader()
         writer_csv.writerows(table)
-    print(f"Saved {len(table)} rows ({len(writers)} writers) to "
+    print(f"Saved {len(table)} rows ({len(models)} models) to "
           f"{dataset_path}")
 
 
