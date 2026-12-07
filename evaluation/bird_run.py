@@ -14,12 +14,13 @@ from importlib.metadata import version
 from pathlib import Path
 
 import openai
+from langchain_core.messages import HumanMessage
 
 from evaluation.bird_baseline import zero_shot
 from evaluation.bird_data import load_split, split_files
 from evaluation.call_log import CallLog, add_hosts
 from sqai.graph import sql_graph
-from sqai.llm import max_tokens, models, temperature
+from sqai.llm import max_tokens, models, read_setting, temperature
 from sqai.state import max_attempts
 
 results_dir = "evaluation/results"
@@ -41,7 +42,9 @@ def answer(item: dict, condition: str) -> dict:
         sql = zero_shot(item, config)
         fields = {"first_sql": sql, "sql": sql, "attempts": 1, "retries": 0}
     else:
+        # The supervisor reads the question as a chat message, like in the app.
         state = {
+            "messages": [HumanMessage(content=item["question"])],
             "question": item["question"],
             "db_id": item["db_id"],
             "evidence": item["evidence"],
@@ -58,7 +61,13 @@ def answer(item: dict, condition: str) -> dict:
                     attempts += 1
                     if first_sql is None:
                         first_sql = values.get("sql_query") or ""
+        # The supervisor turns its own API errors into a chat reply, so catch
+        # them here and leave the question out of the log to be run again.
+        if any(c["step"] == "supervisor" and c.get("error")
+               for c in log.calls):
+            raise RuntimeError("supervisor call failed")
         fields = {
+            "route": final.get("route"),
             "first_sql": first_sql or "",
             "sql": final.get("sql_query") or "",
             # retry_count counts failures, so it is one too high when every
@@ -109,7 +118,7 @@ def main():
         "split": args.split,
         "condition": args.condition,
         "limit": args.limit,
-        "models": models,
+        "models": {**models, "router": read_setting("SQAI_ROUTER_MODEL")},
         "temperature": temperature,
         "max_tokens": max_tokens,
         "max_attempts": max_attempts,
@@ -155,7 +164,7 @@ def main():
             qid = futures[future]["question_id"]
             try:
                 row = future.result()
-            except openai.APIError as e:
+            except (openai.APIError, RuntimeError) as e:
                 if getattr(e, "status_code", None) in fatal_status:
                     pool.shutdown(cancel_futures=True)
                     raise SystemExit(f"Stopping the run: {e}")

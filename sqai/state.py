@@ -30,10 +30,12 @@ class AgentState(TypedDict, total=False):
     # Rows from the query once it runs; stays None until then.
     sql_result: list[tuple] | None
 
-    # Chat graph only (sqai/chat_graph.py); the BIRD runs never set these.
+    # The supervisor reads messages and picks the route, in both graphs.
     # New messages get added to the conversation rather than replacing it.
     messages: Annotated[list, add_messages]
     route: Literal["unclassified", "sql_question", "conversational"]
+
+    # Chat graph only (sqai/chat_graph.py); the BIRD runs never set these.
     wants_dashboard: bool
     # The query result again as a pandas DataFrame with column names, for
     # EDA and charts (typed Any so the BIRD runs never need pandas).

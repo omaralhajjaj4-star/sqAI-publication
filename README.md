@@ -2,15 +2,15 @@
 
 Multi-agent text-to-SQL pipeline built with LangGraph and evaluated on the BIRD benchmark. Each question goes through schema selection, SQL writing and validated execution on its own read-only SQLite database, with up to two retries (three attempts in all) when validation or execution fails.
 
-This is the publication version of the COM726 dissertation artefact. BIRD scores SQL only, so the runs use `sql_graph` in `graph.py`. The dissertation's supervisor, EDA and dashboard agents are kept in `chat_graph.py` for the full chat flow and never run during BIRD evaluation. The Streamlit GUI remains in git history up to commit `ef7ae16`.
+This is the publication version of the COM726 dissertation artefact. BIRD scores SQL only, so the runs use `sql_graph` in `graph.py`: supervisor, SQL writer and executor. The dissertation's EDA and dashboard agents are kept in `chat_graph.py` for the full chat flow and never run during BIRD evaluation. The Streamlit GUI remains in git history up to commit `ef7ae16`.
 
 ## Repository layout
 
 ```
 sqai/                 Agent pipeline (importable package)
-  graph.py              LangGraph wiring: writer -> executor (full schema)
+  graph.py              LangGraph wiring: supervisor -> writer -> executor (full schema)
   chat_graph.py         Full chat flow: supervisor -> SQL agents -> EDA -> dashboard
-  supervisor.py         Routes each chat message (chat graph only)
+  supervisor.py         Routes each message to SQL or a chat reply
   eda_agent.py          Summarises the query result (chat graph only)
   dashboard_agent.py    Plans and builds three Plotly charts (chat graph only)
   dashboard_sandbox_runner.py  Runs the chart code in its own process
