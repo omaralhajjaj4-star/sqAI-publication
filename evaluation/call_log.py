@@ -14,7 +14,8 @@ openrouter_generation_url = "https://openrouter.ai/api/v1/generation"
 
 # Which model setting each step of the graph uses.
 step_role = {"schema_selector": "selector", "sql_writer": "writer",
-             "executor": "validator"}
+             "executor": "validator", "supervisor": "router",
+             "eda": "coder"}
 
 
 class CallLog(BaseCallbackHandler):
@@ -60,7 +61,10 @@ def add_hosts(calls: list[dict]) -> list[dict]:
     headers = {"Authorization":
                f"Bearer {os.getenv('OPENROUTER_API_KEY', '')}"}
     for call in calls:
-        setting = models[step_role.get(call["step"], "writer")]
+        role = step_role.get(call["step"], "writer")
+        # The router and coder are only set in .env when the chat agents run.
+        setting = models.get(role) or os.getenv(f"SQAI_{role.upper()}_MODEL",
+                                                "")
         call["provider"] = setting.split(":", 1)[0]
         # Novita and DeepSeek run their own models.
         call["host"] = call["provider"]
