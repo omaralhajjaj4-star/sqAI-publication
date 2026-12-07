@@ -17,9 +17,12 @@ from evaluation.bird_data import load_split
 from evaluation.bird_score import execution_accuracy
 from sqai.database import run_query
 
-# Each condition has its own folder and its own dataset.csv inside it.
+# Each condition has its own folder; the no-supervisor table gets its own
+# name so the two files are never mixed up.
 results_dir = sys.argv[1] if len(sys.argv) > 1 else "baseline/results"
-dataset_path = os.path.join(results_dir, "dataset.csv")
+dataset_name = ("no_supervisor_dataset.csv" if "no_supervisor" in results_dir
+                else "dataset.csv")
+dataset_path = os.path.join(results_dir, dataset_name)
 # Enough rows to see what went wrong without making the table unreadable.
 rows_shown = 20
 
@@ -146,7 +149,7 @@ def summarise(writer: str, table: list[dict]):
 
 
 def main():
-    """Score every writer's run and save them all in one dataset.csv."""
+    """Score every writer's run and save them all in one table."""
     # The gold SQL and the evidence come from BIRD's train.json.
     questions = {q["question_id"]: q for q in load_split("baseline")}
     # Every writer folder that has a log, in a fixed order.
