@@ -13,45 +13,15 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from importlib.metadata import version
 import openai
 from langchain_core.messages import HumanMessage
-from langgraph.graph import END, START, StateGraph
 from evaluation.bird_data import load_split
 from evaluation.bird_run import fatal_status, git, packages
 from evaluation.call_log import CallLog, add_hosts
-from sqai.eda_agent import eda_node
+from sqai.chat_graph import chat_graph
 from sqai.llm import max_tokens, models, read_setting, temperature
-from sqai.sql_agents import (executor_node, route_after_executor,
-                             schema_selector_node, sql_writer_node)
-from sqai.state import AgentState, max_attempts
-from sqai.supervisor import route_from_supervisor, supervisor_node
+from sqai.state import max_attempts
 
 results_dir = "baseline/results"
 workers = 4
-
-# The chat graph without the dashboard: EDA is always the last step.
-builder = StateGraph(AgentState)
-builder.add_node("supervisor", supervisor_node)
-builder.add_node("schema_selector", schema_selector_node)
-builder.add_node("sql_writer", sql_writer_node)
-builder.add_node("executor", executor_node)
-builder.add_node("eda", eda_node)
-builder.add_edge(START, "supervisor")
-# A question the supervisor does not send on gets no SQL, so it scores 0.
-builder.add_conditional_edges(
-    "supervisor",
-    route_from_supervisor,
-    {"sql_question": "schema_selector",
-     "needs_clarification": END,
-     "conversational": END},
-)
-builder.add_edge("schema_selector", "sql_writer")
-builder.add_edge("sql_writer", "executor")
-builder.add_conditional_edges(
-    "executor",
-    route_after_executor,
-    {"retry": "sql_writer", "success": "eda", "end": END},
-)
-builder.add_edge("eda", END)
-baseline_graph = builder.compile()
 
 
 def answer(item: dict) -> dict:
@@ -67,8 +37,8 @@ def answer(item: dict) -> dict:
     }
     first_sql, final, attempts = None, {}, 0
     eda_status, eda_reply = "not_run", ""
-    for update in baseline_graph.stream(state, {"callbacks": [log]},
-                                        stream_mode="updates"):
+    for update in chat_graph.stream(state, {"callbacks": [log]},
+                                    stream_mode="updates"):
         for node, values in update.items():
             final.update(values)
             # Each writer run is one attempt; the first answer is kept for
@@ -82,6 +52,10 @@ def answer(item: dict) -> dict:
                 eda_ok = values.get("eda_summary") is not None
                 eda_status = "ok" if eda_ok else "failed"
                 eda_reply = values["messages"][-1].content
+        # Stop once EDA is done so the dashboard never runs, even if the
+        # supervisor thought charts were asked for.
+        if "eda" in update:
+            break
     return {
         "question_id": item["question_id"],
         "db_id": item["db_id"],
