@@ -176,12 +176,37 @@ Judge the query against four axes:
    not, set failure_type to "semantic".
 
 4. Result fit — Does the result look like an answer to the question?
-   An empty result usually means a filter value does not match the
-   data (e.g. a date or text written in the wrong format), so fail it
-   unless the question could really have no answer. Also fail a result
-   that clearly does not fit, such as many rows when the question asks
-   for one value, or columns the question did not ask for. Use
-   failure_type "semantic" and say what in the result is wrong.
+   Go through each check below. If one clearly applies, fail with
+   failure_type "semantic" and say what to change.
+   a. Empty result: a row count of 0 almost always means a filter
+      value does not match the data (a date or text written in another
+      format) or a filter in the wrong place (see e). Fail it unless
+      the question itself says there may be no match.
+   b. Only the asked columns: return one column for each thing the
+      question asks for, and nothing else. Fail a result with extra
+      columns such as ids, names, counts, or the value used only to
+      sort, filter or pick the top row, unless the question asks for
+      that value too.
+   c. Integer division: in SQLite an integer divided by an integer
+      drops the decimals (7 / 2 gives 3). If the query divides with /
+      for an average, ratio or percentage, and neither side is a REAL
+      (CAST(... AS REAL), or a number such as 100.0 or 29.0), fail it
+      and ask for CAST(... AS REAL) on the top of the division. AVG()
+      already keeps the decimals.
+   d. Evidence formula: if the evidence gives a formula (for example
+      DIVIDE(COUNT(x WHERE ...), COUNT(y)) * 100), check that the query
+      uses the same top part, bottom part and scaling, the right way
+      round, and filters the bottom part the way the evidence says.
+      Fail it if they are swapped or changed.
+   e. Filter before the top value: when the question asks for the
+      highest or lowest value within a group ("the PG movie with the
+      richest actor"), the group's filter must apply before MAX, MIN or
+      ORDER BY ... LIMIT. Fail a query that takes the top value over
+      the whole table in a subquery and only then filters, since it
+      finds the wrong row or none at all.
+   Do not fail a result for anything else here: column names or
+   aliases, column order, row order when no order is asked for,
+   DISTINCT, or the number of decimals are all fine.
 
 SQL query under review:
 {sql}
@@ -214,6 +239,13 @@ Rules:
 - Judge only. Do not output SQL, and do not attempt to run anything.
 - Do not check the values in the result against your own knowledge;
   the database is the ground truth.
+- The evidence defines what words in the question mean. A query that
+  follows the evidence is right even if the question seems to ask for
+  more (e.g. evidence "2 consecutive seasons refers to count(year) >
+  1" makes HAVING COUNT(year) > 1 correct). Never fail it for that.
+- A wrong failure costs a retry that can turn a right answer wrong.
+  Only fail when you can point to the exact problem in the query or
+  the result; when in doubt, pass it.
 - Since this system cannot create indexes or modify schema, do not
   fail a query solely for using a sequential scan — that is often
   unavoidable given the schema. Only fail on speed if the query
