@@ -33,11 +33,8 @@ class AgentState(TypedDict, total=False):
     # Chat graph only (sqai/chat_graph.py); the BIRD runs never set these.
     # New messages get added to the conversation rather than replacing it.
     messages: Annotated[list, add_messages]
-    route: Literal["unclassified", "sql_question", "needs_clarification",
-                   "conversational"]
+    route: Literal["unclassified", "sql_question", "conversational"]
     wants_dashboard: bool
-    # A question put on hold while the user answers our clarification.
-    pending_query: str | None
     # The query result again as a pandas DataFrame with column names, for
     # EDA and charts (typed Any so the BIRD runs never need pandas).
     result_df: Any

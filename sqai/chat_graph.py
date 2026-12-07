@@ -19,14 +19,12 @@ builder.add_node("executor", executor_node)
 builder.add_node("eda", eda_node)
 builder.add_node("dashboard", dashboard_node)
 
-# Only real SQL questions go on; clarifications and chat end here.
+# Only real SQL questions go on; chat ends here.
 builder.add_edge(START, "supervisor")
 builder.add_conditional_edges(
     "supervisor",
     route_from_supervisor,
-    {"sql_question": "schema_selector",
-     "needs_clarification": END,
-     "conversational": END},
+    {"sql_question": "schema_selector", "conversational": END},
 )
 builder.add_edge("schema_selector", "sql_writer")
 builder.add_edge("sql_writer", "executor")

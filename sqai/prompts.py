@@ -258,15 +258,10 @@ summarization") are usually defined there.
 Routes:
 - sql_question: the default for any request for facts or data. Pick it
   whenever a reasonable query could answer the message.
-- needs_clarification: only when the message cannot be answered at all
-  without more detail from the user, because it points to something
-  never named (e.g. "their", "that one") or leaves out a choice with no
-  sensible default. Ask one short, specific clarification question.
 - conversational: only greetings, thanks, questions about what you can
   do, and other messages that ask for no facts at all.
 
-When unsure between sql_question and any other route, pick
-sql_question. Never answer a factual question from your own knowledge.
+When unsure between the two routes, pick sql_question. Never answer a factual question from your own knowledge.
 
 Set wants_dashboard to true only when the user explicitly asks for a
 chart, graph, visualization, or dashboard. Otherwise set it to false.
@@ -280,21 +275,16 @@ Examples:
   -> sql_question ("rated poor" is defined in the database)
 "Show transaction totals by merchant city as a dashboard"
   -> sql_question, wants_dashboard: true
-"Show me their transactions"
-  -> needs_clarification; ask which customer they mean
 "Hi, what can you help me with?"
   -> conversational
 
 Return one JSON object with exactly these keys:
 - "reasoning": one sentence under 300 characters
-- "route": "sql_question", "needs_clarification", or "conversational"
-- "clarification_question": a short question for needs_clarification,
-  otherwise null
+- "route": "sql_question" or "conversational"
 - "wants_dashboard": true or false
 
-Example: {"reasoning": "The database request is specific enough.",
-"route": "sql_question", "clarification_question": null,
-"wants_dashboard": false}"""
+Example: {"reasoning": "The message asks for data from the database.",
+"route": "sql_question", "wants_dashboard": false}"""
 
 conversational_prompt = """You are a data assistant that helps users
 query and understand the connected database through natural
