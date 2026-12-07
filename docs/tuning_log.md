@@ -249,6 +249,36 @@ recoveries and false rejections (a right first answer sent back) per
 condition. S5 and S6 change together here, so this test cannot say
 which of the two caused a change.
 
+## How each stage is analysed
+
+Agreed with Omar on 2026-12-07. Each tuning stage answers one question
+and has one notebook with the same sections, so the stages read the same
+way in the paper:
+
+| Stage | Notebook | Figure 1 | Figure 2 |
+|---|---|---|---|
+| Baseline | `baseline/baseline_analysis.ipynb` | `ex_difference.png`: change in EX without the supervisor | `supervisor_held_back.png`: questions held back, and how many were right once sent to SQL |
+| Selector test | `selector_test/selector_analysis.ipynb` | `ex_difference.png`: change in EX without the selector | `selector_missed_tables.png`: questions where the selector missed a needed table |
+| Pipeline test | `pipeline_test/pipeline_analysis.ipynb` | `ex_difference.png`: change in EX with the new prompts | `validator_before_after.png`: wrong first answers caught vs right ones sent back |
+| Held-out 100 | not built yet (no run) | EX and Soft F1 per model with CI | Retries: wrong first answers fixed vs right ones broken |
+
+Metrics in every notebook:
+
+- **EX** (BIRD's own scorer), the headline.
+- **Soft F1** (BIRD Mini-Dev's own function, `evaluation/official/soft_f1.py`),
+  the only partial-credit measure. It replaced row-Jaccard, which no
+  published BIRD work reports. A failed query scores 0.
+- **Exact McNemar test** per model on the paired EX, Holm corrected
+  across the 4 models.
+- **Paired bootstrap 95% CI** of the EX change, resampling questions
+  (10,000 resamples, seed 42). The 6 train databases are too few for a
+  database-clustered bootstrap; that one is kept for the dev run.
+- Soft F1 (Wilcoxon signed-rank), retries and recoveries are
+  secondary and exploratory, shown as tables.
+
+Level and database breakdowns are left out at n = 50 (4 to 12 questions
+per cell) and kept for the dev run.
+
 ## Held-out checkpoints
 
 | Date | Git commit | After change # | Held-out EX (/100) | Notes |

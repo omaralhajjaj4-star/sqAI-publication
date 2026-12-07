@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 
 from evaluation.bird_data import load_split
 from evaluation.bird_score import execution_accuracy
+from evaluation.official.soft_f1 import calculate_f1_score
 from sqai.database import run_query
 
 # Each condition has its own folder; the no-supervisor table gets its own
@@ -30,9 +31,9 @@ rows_shown = 20
 # goes last.
 columns = [
     "model", "question_id", "db_id", "level",
-    "ex", "ex_first", "outcome", "jaccard", "jaccard_first",
+    "ex", "ex_first", "outcome", "soft_f1", "soft_f1_first",
     "route", "attempts", "retries", "last_error",
-    "gold_row_count", "pred_row_count",
+    "gold_row_count", "pred_row_count", "first_row_count",
     "calls", "input_tokens", "output_tokens", "seconds",
     "condition",
     "tables", "question", "evidence", "gold_sql", "first_sql", "final_sql",
@@ -45,7 +46,7 @@ outcomes = {(1, 1): "right_first", (0, 1): "recovered",
 
 
 def fetch_rows(sql: str, db_id: str) -> list[tuple] | None:
-    """Run a query and return its rows, or None if it fails or is empty."""
+    """Run a query and return its rows, or None if it fails."""
     if not sql.strip():
         return None
     try:
@@ -54,16 +55,12 @@ def fetch_rows(sql: str, db_id: str) -> list[tuple] | None:
         return None
 
 
-def jaccard(gold: list[tuple] | None, pred: list[tuple] | None) -> float:
-    """Share of rows the two results have in common, from 0 to 1."""
-    # A query that failed has no rows to share.
+def soft_f1(gold: list[tuple] | None, pred: list[tuple] | None) -> float:
+    """BIRD's Soft F1 (partial credit cell by cell), from 0 to 1."""
+    # A failed query scores 0, as in the official script.
     if gold is None or pred is None:
         return 0.0
-    gold, pred = set(gold), set(pred)
-    # Two empty results are the same answer, as EX also counts them.
-    if not gold | pred:
-        return 1.0
-    return round(len(gold & pred) / len(gold | pred), 4)
+    return round(calculate_f1_score(pred, gold), 4)
 
 
 def build_rows(model: str, questions: dict) -> list[dict]:
@@ -98,8 +95,8 @@ def build_rows(model: str, questions: dict) -> list[dict]:
             "ex": score,
             "ex_first": score_first,
             "outcome": outcomes[(score_first, score)],
-            "jaccard": jaccard(gold_rows, pred_rows),
-            "jaccard_first": jaccard(gold_rows, first_rows),
+            "soft_f1": soft_f1(gold_rows, pred_rows),
+            "soft_f1_first": soft_f1(gold_rows, first_rows),
             "route": row["route"],
             "attempts": row["attempts"],
             "retries": row["retries"],
@@ -107,6 +104,9 @@ def build_rows(model: str, questions: dict) -> list[dict]:
             # Empty means the query failed, not that it returned no rows.
             "gold_row_count": "" if gold_rows is None else len(gold_rows),
             "pred_row_count": "" if pred_rows is None else len(pred_rows),
+            # Blank here tells a first query that crashed from one the
+            # validator read and sent back.
+            "first_row_count": "" if first_rows is None else len(first_rows),
             "calls": len(calls),
             "input_tokens": sum(u.get("prompt_tokens", 0) for u in usage),
             "output_tokens": sum(u.get("completion_tokens", 0)
@@ -143,7 +143,7 @@ def summarise(model: str, table: list[dict]):
         print(f"  {name:8} n={n:3}  "
               f"EX {100 * sum(r['ex'] for r in group) / n:5.1f}%  "
               f"first {100 * sum(r['ex_first'] for r in group) / n:5.1f}%  "
-              f"Jaccard {sum(r['jaccard'] for r in group) / n:.3f}")
+              f"Soft F1 {sum(r['soft_f1'] for r in group) / n:.3f}")
     print("  Outcomes:", dict(Counter(r["outcome"] for r in table)))
     print("  Supervisor routes:", dict(Counter(r["route"] for r in table)))
 

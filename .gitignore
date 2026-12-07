@@ -13,6 +13,10 @@ venv/
 langsmith_export/
 test_analysis/
 *.ipynb
+# The analysis notebooks of each tuning stage are part of the study
+!baseline/baseline_analysis.ipynb
+!selector_test/selector_analysis.ipynb
+!pipeline_test/pipeline_analysis.ipynb
 
 # Raw data (BIRD dev and train SQLite DBs, zips) stays local, never committed.
 # The question sets used by the study are the only data files in git.
