@@ -19,3 +19,7 @@ func_timeout>=4.3.5
 # Chat graph only: EDA and dashboard agents
 pandas>=2.2.3
 plotly>=5.24.1
+
+# Baseline analysis notebook
+matplotlib>=3.10
+seaborn>=0.13.2
