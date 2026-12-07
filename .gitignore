@@ -17,6 +17,7 @@ test_analysis/
 !baseline/baseline_analysis.ipynb
 !selector_test/selector_analysis.ipynb
 !pipeline_test/pipeline_analysis.ipynb
+!heldout_test/heldout_analysis.ipynb
 
 # Raw data (BIRD dev and train SQLite DBs, zips) stays local, never committed.
 # The question sets used by the study are the only data files in git.
