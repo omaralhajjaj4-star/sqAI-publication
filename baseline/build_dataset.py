@@ -79,7 +79,10 @@ def build_rows(writer: str, questions: dict) -> list[dict]:
         gold_rows = fetch_rows(q["SQL"], row["db_id"])
         pred_rows = fetch_rows(row["sql"], row["db_id"])
         first_rows = fetch_rows(row["first_sql"], row["db_id"])
-        usage = [call.get("usage") or {} for call in row["calls"]]
+        # The first DeepSeek run still had EDA; its calls are left out so the
+        # cost compares fairly across writers.
+        calls = [c for c in row["calls"] if c["step"] != "eda"]
+        usage = [call.get("usage") or {} for call in calls]
         table.append({
             "writer": writer,
             "question_id": row["question_id"],
@@ -97,7 +100,7 @@ def build_rows(writer: str, questions: dict) -> list[dict]:
             # Empty means the query failed, not that it returned no rows.
             "gold_row_count": "" if gold_rows is None else len(gold_rows),
             "pred_row_count": "" if pred_rows is None else len(pred_rows),
-            "calls": len(row["calls"]),
+            "calls": len(calls),
             "input_tokens": sum(u.get("prompt_tokens", 0) for u in usage),
             "output_tokens": sum(u.get("completion_tokens", 0)
                                  for u in usage),
