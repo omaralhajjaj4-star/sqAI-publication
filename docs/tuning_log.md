@@ -20,6 +20,10 @@ never used for it.
   (european_football_1). None come from dev or held-out. For 2752 the
   writer and validator examples use a cleaner query than BIRD's gold
   (same answer on the database: 13, Ajax).
+  S6 added two more writer-only examples by hand, train 1770
+  (restaurant) and 1854 (soccer_2016), so the tune set now keeps 195
+  questions. The baseline and selector test sets were drawn from the 197
+  before that and stay as saved.
 - Tune set: run after every change. One change per row, same model,
   temperature 0, scored with the official BIRD execution accuracy (EX).
 - Held-out set: run only at checkpoints (after a batch of kept changes,
@@ -62,6 +66,7 @@ conditions (inclusive selector and no selector).
 | S3 | 2026-12-07 | a6dafc2 | The executor now runs the query first and gives the validator the column names, row count and up to 5 rows (values cut to 50 characters). An empty or ill-fitting result can send it back for another try; an SQL error still does. The cap stays at max_attempts = 3. | The validator never saw any rows, and nothing reacted to an empty result. | `sqai/sql_agents.py`, `sqai/database.py`, `sqai/prompts.py` |
 | S4 | 2026-12-07 | a9ef403 | Removed the schema selector from the BIRD graph (`sql_graph`); the writer now reads the full schema. The chat graph and the selector test runners keep it, so their results can still be rerun. | On the 50 selector test questions, EX without the selector vs with it: deepseek-flash 0.76 vs 0.74, gemma-4-31b-it 0.82 vs 0.78, glm-5.3-flash 0.78 vs 0.72, qwen3.8-flash 0.84 vs 0.74. No difference was significant, but none got worse and the runs used fewer tokens. The largest dev schema is about 4.7k tokens. | `sqai/graph.py`, `sqai/sql_agents.py`, `evaluation/bird_run.py`, `README.md` |
 | S5 | 2026-12-07 | 8ce1646 | The validator's result check (axis 4) now lists five precise checks, plus two rules against false rejections. Wording only, see S5 below. | The validator passed 71 of the 91 wrong runs in the selector test without a retry, and wrongly failed one right answer. | `sqai/prompts.py` |
+| S6 | 2026-12-07 | b652639 | Two harder worked examples added to the writer prompt (train 1770 and 1854), one rule line added, and the opening paragraph shortened. Writer prompt only, see S6 below. | All three old examples were short and easy, and the writer kept making the mistakes the validator now checks for (S5). | `sqai/prompts.py`, `data/bird_prompt_examples.json`, `data/bird_tune_set.json`, `data_prep/sample_tuning_set.py` |
 
 ### S5: a stricter validator
 
@@ -152,6 +157,54 @@ this change.
 no-selector results: EX per model (McNemar on the paired questions),
 how many wrong runs the validator now fails, and how many right first
 answers it now wrongly fails.
+
+### S6: harder writer examples
+
+**Motivation.** The three writer examples (train 4956, 8165, 2752) are
+all short, and none shows a percentage, a division or a top value
+inside a group. These are the same mistakes S5 asks the validator to
+catch, and it is cheaper if the writer gets them right the first time.
+
+**Change.** Two examples were added to the writer prompt only (the
+validator keeps its four):
+
+- Train 1770 (restaurant, level 3, nested query): "the most popular
+  restaurant serving Asian foods in San Francisco". Shows the filter
+  applied inside the MAX subquery as well as outside, and only the name
+  returned.
+- Train 1854 (soccer_2016, level 3, three tables): "among the players
+  born in 1977, what is the percentage of the players with a role as a
+  captain?". Shows an evidence formula followed as written, with
+  CAST(... AS REAL) on the top of the division.
+
+Both use BIRD's gold query unchanged (it runs on the train database and
+gives 'the house' and 18.90). They were picked by hand from the 97
+tune questions that neither the baseline 50 nor the selector test 50
+used, from the level 3 end of the complexity proxy, with evidence,
+showing at least one of the S5 failure classes. None of the 91 wrong
+runs in the selector test is on these questions, since they were never
+in a test set. They are moved out of the tune set the same way as the
+first three: `data_prep/sample_tuning_set.py` now adds them to
+`data/bird_prompt_examples.json` and the tune set keeps 195 questions.
+Rerunning the script gives the same held-out set as before.
+
+One rule line was added: "Return only the columns the question asks
+for. When dividing, CAST the top to REAL so the decimals are kept." The
+opening paragraph was cut from five sentences to three, with no change
+in meaning.
+
+The writer prompt goes from about 830 to 1,270 tokens (o200k_base, before
+the schema is filled in), so about 440 more input tokens for each writer
+call: 1 call per question, up to 3 with retries.
+
+**Not changed.** The schema selector and validator prompts, the
+writer's output format, the three old examples and all code outside
+the files above.
+
+**To evaluate.** Same as S5: rerun the 50 selector test questions on
+the same 4 models without the selector. S5 and S6 are separate commits
+(8ce1646, b652639), so to tell their effects apart run S5 alone first
+(checkout 8ce1646), then S5 + S6.
 
 ## Held-out checkpoints
 
