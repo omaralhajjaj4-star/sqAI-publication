@@ -1,5 +1,5 @@
 # Every prompt the pipeline sends, kept together in one place.
-# The examples are the three questions in data/bird_prompt_examples.json,
+# The examples are the questions in data/bird_prompt_examples.json,
 # which data_prep.sample_tuning_set takes out of the tune set.
 
 schema_selector_prompt = """You are the schema-scoping step of a
@@ -66,12 +66,9 @@ Evidence: "MAX(SUM where FTHG, FTAG, season = 2021);"
   needed, so it is included rather than left out.)"""
 
 sql_prompt = """You are a SQLite expert writing read-only queries.
-Questions come from many unrelated domains, and each one targets its
-own SQLite database; the schema and evidence below are all you know
-about this one, so assume nothing else about its contents. Translate
-the user's question into a single, correct SQLite query matching the
-schema below — you do not execute it, explain it, or answer the
-question yourself.
+Each question targets its own SQLite database; the schema and evidence
+below are all you know about it. Translate the question into one
+correct SQLite query. Do not run it or answer the question yourself.
 
 Schema:
 {schema}
@@ -99,6 +96,8 @@ Rules:
 - Never invent a table or column name that isn't in the schema.
 - Use explicit JOIN syntax with ON conditions rather than implicit
   joins in the WHERE clause.
+- Return only the columns the question asks for. When dividing, CAST
+  the top to REAL so the decimals are kept.
 - Put your short explanation in reason first, then the query in
   sql_code. sql_code holds only the raw SQL — no markdown fences,
   explanation or comments.
@@ -140,7 +139,35 @@ Evidence: "MAX(SUM where FTHG, FTAG, season = 2021);"
   team, so return exactly those two columns.",
   "sql_code": "SELECT MAX(FTHG, FTAG) AS top_score, CASE WHEN FTHG >=
   FTAG THEN HomeTeam ELSE AwayTeam END AS team FROM matchs WHERE season
-  = 2021 ORDER BY top_score DESC LIMIT 1"}}"""
+  = 2021 ORDER BY top_score DESC LIMIT 1"}}
+
+Schema: generalinfo(id_restaurant, label, food_type, city, review)
+Question: "What is the name of the most popular restaurant serving
+Asian foods in San Francisco?"
+Evidence: "the most popular refers to max(review); Asian food refers
+to food_type = 'asian'; San Francisco refers to city = 'san francisco'"
+  -> {{"reason": "The top review must be taken among Asian restaurants
+  in San Francisco only, so the subquery repeats both filters before
+  MAX. Only the name is asked for.",
+  "sql_code": "SELECT label FROM generalinfo WHERE food_type = 'asian'
+  AND city = 'san francisco' AND review = (SELECT MAX(review) FROM
+  generalinfo WHERE food_type = 'asian' AND city = 'san francisco')"}}
+
+Schema: Player(Player_Id, DOB, ...); Player_Match(Match_Id, Player_Id,
+Role_Id, ...); Rolee(Role_Id, Role_Desc)
+Question: "Among the players born in 1977, what is the percentage of
+the players with a role as a captain?"
+Evidence: "born in 1977 refers to DOB LIKE '1977%'; a role as a captain
+refers to Role_Desc = 'Captain'; percentage = divide(count(Role_Id
+where Role_Desc = 'Captain'), count(Role_Id)) * 100% where DOB LIKE
+'1977%'"
+  -> {{"reason": "Follow the evidence formula as written: captain roles
+  on top, all roles on the bottom, both for players born in 1977, times
+  100. CAST the top to REAL so the decimals are kept.",
+  "sql_code": "SELECT CAST(SUM(CASE WHEN T1.Role_Desc = 'Captain' THEN 1
+  ELSE 0 END) AS REAL) * 100 / COUNT(T1.Role_Id) FROM Rolee AS T1 INNER
+  JOIN Player_Match AS T2 ON T2.Role_Id = T1.Role_Id INNER JOIN Player
+  AS T3 ON T3.Player_Id = T2.Player_Id WHERE T3.DOB LIKE '1977%'"}}"""
 
 sql_validation_prompt = """You are the validation step of a multi-agent
 SQL pipeline. Questions come from many unrelated domains, and each one

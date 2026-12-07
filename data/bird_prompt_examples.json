@@ -1,5 +1,17 @@
 [
   {
+    "train_index": 1770,
+    "db_id": "restaurant",
+    "level": 3,
+    "question": "What is the name of the most popular restaurant serving Asian foods in San Francisco?"
+  },
+  {
+    "train_index": 1854,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Among the players born in 1977, what is the percentage of the players with a role as a captain?"
+  },
+  {
     "train_index": 2752,
     "db_id": "european_football_1",
     "level": 3,

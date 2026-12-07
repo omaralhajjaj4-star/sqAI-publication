@@ -1,6 +1,6 @@
 # Picks 300 clean train questions over six databases, splits them into
-# 200 tune and 100 held-out, then moves 3 of the tune questions out to be
-# the prompt examples (197 left to tune on).
+# 200 tune and 100 held-out, then moves 5 of the tune questions out to be
+# the prompt examples (195 left to tune on).
 # Run: python -m data_prep.sample_tuning_set
 
 
@@ -125,6 +125,9 @@ def main():
         examples.append(example_rng.choice(
             [q for q in pool
              if len(train[q["train_index"]]["SQL"]) <= median]))
+    # Two harder writer examples added by hand later (tuning log, S6),
+    # picked from tune questions no test set had used.
+    examples += [q for q in tune if q["train_index"] in (1770, 1854)]
     tune = [q for q in tune if q not in examples]
 
     save(tune, tune_path)

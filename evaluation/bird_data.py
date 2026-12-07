@@ -13,7 +13,7 @@ baseline_json = "baseline/bird_baseline_set.json"
 selector_test_json = "selector_test/bird_selector_test_set.json"
 
 # dev: all 1,534 dev questions. ablation: the fixed 300 dev questions.
-# tune: 197 train questions to tune prompts on. heldout: 100 train
+# tune: 195 train questions to tune prompts on. heldout: 100 train
 # questions to check the tuning did not just fit the tune set. baseline:
 # 50 of the tune questions to measure the baseline on. selector_test: 50
 # other tune questions for the with/without selector test.

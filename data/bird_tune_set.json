@@ -330,12 +330,6 @@
     "question": "What is the full address of the restaurant named \"Sanuki Restaurant\"?"
   },
   {
-    "train_index": 1770,
-    "db_id": "restaurant",
-    "level": 3,
-    "question": "What is the name of the most popular restaurant serving Asian foods in San Francisco?"
-  },
-  {
     "train_index": 1771,
     "db_id": "restaurant",
     "level": 1,
@@ -424,12 +418,6 @@
     "db_id": "soccer_2016",
     "level": 2,
     "question": "List the first team's name in the match with the highest winning margin."
-  },
-  {
-    "train_index": 1854,
-    "db_id": "soccer_2016",
-    "level": 3,
-    "question": "Among the players born in 1977, what is the percentage of the players with a role as a captain?"
   },
   {
     "train_index": 1856,
