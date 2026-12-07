@@ -23,7 +23,7 @@ from sqai.llm import max_tokens, models, temperature
 from sqai.state import max_attempts
 
 results_dir = "evaluation/results"
-conditions = ("full", "zero_shot", "no_selector", "no_validator")
+conditions = ("full", "zero_shot", "no_validator")
 # Library versions saved with every run so it can be rebuilt later.
 packages = ("langchain", "langchain-core", "langchain-openai",
             "langchain-community", "langgraph", "openai", "SQLAlchemy")
@@ -46,7 +46,6 @@ def answer(item: dict, condition: str) -> dict:
             "db_id": item["db_id"],
             "evidence": item["evidence"],
             "retry_count": 0,
-            "use_selector": condition != "no_selector",
             "use_validator": condition != "no_validator",
         }
         first_sql, final, attempts = None, {}, 0

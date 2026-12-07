@@ -8,7 +8,7 @@ This is the publication version of the COM726 dissertation artefact. BIRD scores
 
 ```
 sqai/                 Agent pipeline (importable package)
-  graph.py              LangGraph wiring: selector -> writer -> executor
+  graph.py              LangGraph wiring: writer -> executor (full schema)
   chat_graph.py         Full chat flow: supervisor -> SQL agents -> EDA -> dashboard
   supervisor.py         Routes each chat message (chat graph only)
   eda_agent.py          Summarises the query result (chat graph only)
@@ -57,7 +57,7 @@ python -m data_prep.sample_ablation_set
 # Check which gold queries fail on this machine
 python -m evaluation.bird_score --gold tune
 
-# Run a condition (full, zero_shot, no_selector, no_validator) on a split
+# Run a condition (full, zero_shot, no_validator) on a split
 python -m evaluation.bird_run --split tune --condition full
 
 # Score the run

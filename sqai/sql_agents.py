@@ -129,6 +129,13 @@ def schema_selector_node(state: AgentState) -> AgentState:
 
 def sql_writer_node(state: AgentState) -> AgentState:
     """Write the SQL, and on a retry show the writer what went wrong."""
+    # The BIRD graph has no selector, so the writer gets every table.
+    if "schema_metadata" not in state:
+        db = get_db(state["db_id"])
+        state["schema_metadata"] = {
+            "scoped_schema": db.get_table_info(),
+            "tables": db.get_usable_table_names(),
+        }
     try:
         result = _invoke(writer_chain, {
             "schema": state["schema_metadata"]["scoped_schema"],
