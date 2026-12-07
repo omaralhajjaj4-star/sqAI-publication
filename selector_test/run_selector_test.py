@@ -67,6 +67,10 @@ def answer(item: dict) -> dict:
         # Stop once the SQL has run, so EDA and the dashboard never start.
         if final.get("sql_result") is not None:
             break
+    # The supervisor turns its own API errors into a chat reply, so catch
+    # them here and leave the question out of the log to be run again.
+    if any(c["step"] == "supervisor" and c.get("error") for c in log.calls):
+        raise RuntimeError("supervisor call failed")
     return {
         "question_id": item["question_id"],
         "db_id": item["db_id"],
@@ -137,7 +141,7 @@ def run_writer():
             qid = futures[future]["question_id"]
             try:
                 row = future.result()
-            except openai.APIError as e:
+            except (openai.APIError, RuntimeError) as e:
                 if getattr(e, "status_code", None) in fatal_status:
                     pool.shutdown(cancel_futures=True)
                     raise SystemExit(f"Stopping the run: {e}")
