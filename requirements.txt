@@ -15,3 +15,7 @@ SQLAlchemy>=2.0.39
 # Data preparation and scoring
 sqlglot>=30.14.0
 func_timeout>=4.3.5
+
+# Chat graph only: EDA and dashboard agents
+pandas>=2.2.3
+plotly>=5.24.1
