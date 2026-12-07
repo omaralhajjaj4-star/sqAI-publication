@@ -68,6 +68,7 @@ conditions (inclusive selector and no selector).
 | S5 | 2026-12-07 | 8ce1646 | The validator's result check (axis 4) now lists five precise checks, plus two rules against false rejections. Wording only, see S5 below. | The validator passed 71 of the 91 wrong runs in the selector test without a retry, and wrongly failed one right answer. | `sqai/prompts.py` |
 | S6 | 2026-12-07 | b652639 | Two harder worked examples added to the writer prompt (train 1770 and 1854), one rule line added, and the opening paragraph shortened. Writer prompt only, see S6 below. | All three old examples were short and easy, and the writer kept making the mistakes the validator now checks for (S5). | `sqai/prompts.py`, `data/bird_prompt_examples.json`, `data/bird_tune_set.json`, `data_prep/sample_tuning_set.py` |
 | S7 | 2026-12-07 | ea4ecb1 | Put the supervisor in front of the BIRD graph (`sql_graph`): supervisor -> writer -> executor. Only questions it routes to SQL reach the writer; a supervisor API error leaves the question out of the log to be rerun. The router model (`SQAI_ROUTER_MODEL`) is saved in each run's manifest. | The selector test ran with the supervisor on (through the chat graph), so the BIRD runs now match it. The supervisor itself is unchanged since S1. | `sqai/graph.py`, `evaluation/bird_run.py`, `sqai/state.py`, `README.md`, `.env.example` |
+| S8 | 2026-12-07 | c7d279d | A test, not a pipeline change: S5 + S6 checked on a fresh 50 tune questions (`pipeline_test/`), old prompts vs new, no selector, supervisor on. See S8 below. | The S5 and S6 rules were written from the selector test failures, so a rerun on those 50 would overstate the gain. | `pipeline_test/`, `evaluation/bird_data.py`, `.gitignore` |
 
 ### S5: a stricter validator
 
@@ -206,6 +207,47 @@ the files above.
 the same 4 models without the selector. S5 and S6 are separate commits
 (8ce1646, b652639), so to tell their effects apart run S5 alone first
 (checkout 8ce1646), then S5 + S6.
+
+### S8: the pipeline test on a fresh 50
+
+**What.** S5 (stricter validator) and S6 (harder writer examples) are
+tested together on 50 tune questions no earlier test has used, with the
+same 4 models. Two conditions, 4 x 50 x 2 = 400 question-runs:
+
+- **before**: the sqai code of a9ef403 (S4: no selector, old validator
+  and writer prompts). The runner copies `sqai/` out of that commit with
+  `git archive` and loads it instead of the repo's own.
+- **after**: the current code (S5 + S6, commit b652639 and later; S7
+  only changes the BIRD graph, which this runner does not use).
+
+Both go through the chat graph with no selector, as the selector test
+did, so the supervisor is on in both. The runner reuses the selector
+test runner (same log rows, manifest with commit check, rerun of
+missing questions, supervisor API errors left out of the log).
+
+**Why a new subset.** The S5 checks and the S6 examples were written
+from the failures on the selector test 50. Rerunning on those questions
+would overstate the gain, so the test uses questions the rules never
+saw.
+
+**The set.** `pipeline_test/bird_pipeline_test_set.json`, drawn by
+`python -m pipeline_test.sample_pipeline_set` (seed 42). It takes the 95
+tune questions not in the baseline 50 or the selector test 50 (the prompt
+examples and the held-out set are already outside the tune set, and dev
+uses other databases) and draws by level, with the same mix as the
+baseline: 13 level 1, 22 level 2, 15 level 3. Too few questions are left
+to match the database mix as well; it comes out as european_football_1
+6, movie 7, olympics 8, restaurant 9, sales_in_weather 12, soccer_2016 8.
+Overlap with the baseline, selector test, prompt examples and held-out
+sets is 0.
+
+Train indices: 740, 742, 743, 744, 745, 755, 770, 1673, 1675, 1689, 1690, 1701, 1749, 1752, 1765, 1783, 1817, 1830, 1841, 1865, 1971, 1979, 2003, 2024, 2757, 2780, 2783, 2785, 2792, 2793, 4931, 4947, 4977, 4985, 5002, 5006, 5042, 5064, 8137, 8138, 8177, 8190, 8193, 8198, 8199, 8202, 8204, 8208, 8212, 8216.
+
+**To evaluate.** `pipeline_test/pipeline_analysis.ipynb`: EX per model
+with an exact McNemar test and Holm correction, plus retries,
+recoveries and false rejections (a right first answer sent back) per
+condition. S5 and S6 change together here, so this test cannot say
+which of the two caused a change.
 
 ## Held-out checkpoints
 
