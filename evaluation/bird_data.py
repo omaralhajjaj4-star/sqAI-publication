@@ -10,11 +10,13 @@ ablation_json = "data/bird_ablation_set.json"
 tune_json = "data/bird_tune_set.json"
 heldout_json = "data/bird_heldout_set.json"
 baseline_json = "baseline/bird_baseline_set.json"
+selector_test_json = "selector_test/bird_selector_test_set.json"
 
 # dev: all 1,534 dev questions. ablation: the fixed 300 dev questions.
 # tune: 197 train questions to tune prompts on. heldout: 100 train
 # questions to check the tuning did not just fit the tune set. baseline:
-# 50 of the tune questions to measure the baseline on.
+# 50 of the tune questions to measure the baseline on. selector_test: 50
+# other tune questions for the with/without selector test.
 # Each split lists the files it is built from, and runs save their hashes.
 split_files = {
     "dev": [dev_json],
@@ -22,6 +24,7 @@ split_files = {
     "tune": [train_json, tune_json],
     "heldout": [train_json, heldout_json],
     "baseline": [train_json, baseline_json],
+    "selector_test": [train_json, selector_test_json],
 }
 
 # Which script makes each file, so a missing file can say how to get it.
@@ -32,6 +35,7 @@ makers = {
     tune_json: "data_prep.sample_tuning_set",
     heldout_json: "data_prep.sample_tuning_set",
     baseline_json: "baseline.sample_baseline_set",
+    selector_test_json: "selector_test.sample_selector_set",
 }
 
 
@@ -52,9 +56,9 @@ def load_split(split: str) -> list[dict]:
         wanted = {q["question_id"] for q in read_json(ablation_json)}
         questions = [q for q in read_json(dev_json)
                      if q["question_id"] in wanted]
-    elif split in ("tune", "heldout", "baseline"):
-        # The tune, held-out and baseline files only point at rows of train.json,
-        # so the evidence and gold SQL are looked up there.
+    elif split in ("tune", "heldout", "baseline", "selector_test"):
+        # These files only point at rows of train.json, so the evidence
+        # and gold SQL are looked up there.
         train = read_json(train_json)
         questions = []
         for item in read_json(split_files[split][1]):

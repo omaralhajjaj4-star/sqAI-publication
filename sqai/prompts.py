@@ -320,7 +320,8 @@ Routes:
 - conversational: only greetings, thanks, questions about what you can
   do, and other messages that ask for no facts at all.
 
-When unsure between the two routes, pick sql_question. Never answer a factual question from your own knowledge.
+When unsure between the two routes, pick sql_question. Never answer a
+factual question from your own knowledge.
 
 Set wants_dashboard to true only when the user explicitly asks for a
 chart, graph, visualization, or dashboard. Otherwise set it to false.

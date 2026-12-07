@@ -1,0 +1,302 @@
+[
+  {
+    "train_index": 731,
+    "db_id": "movie",
+    "level": 2,
+    "question": "Which character has the longest screen time in the movie Batman?"
+  },
+  {
+    "train_index": 737,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Among the movies starring Tom Cruise, which one of them has the best quality?"
+  },
+  {
+    "train_index": 753,
+    "db_id": "movie",
+    "level": 2,
+    "question": "How tall is the actor who played \"Lurch\"?"
+  },
+  {
+    "train_index": 765,
+    "db_id": "movie",
+    "level": 3,
+    "question": "What is the genre of PG rated movie starred by the actor with highest net worth?"
+  },
+  {
+    "train_index": 769,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Among the actors starred in Die Hard 2, list their net worth and birth date of actors with a height between 60 to 65."
+  },
+  {
+    "train_index": 772,
+    "db_id": "movie",
+    "level": 3,
+    "question": "What is the gross of a comedy movie with a rating lower than 7 and starred by an actor with a net worth greater than $375,000,000.00?"
+  },
+  {
+    "train_index": 1687,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What is the rating of each restaurant reviews on Atlantic Ave?"
+  },
+  {
+    "train_index": 1693,
+    "db_id": "restaurant",
+    "level": 3,
+    "question": "On what street in Tuolumne County is Good Heavens restaurant located?"
+  },
+  {
+    "train_index": 1694,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "Indicate the street numbers where Aux Delices Vietnamese Restaurant are located."
+  },
+  {
+    "train_index": 1699,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What percentage of streets named 11th Street are in Alameda County?"
+  },
+  {
+    "train_index": 1724,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "Which county is El Cerrito from?"
+  },
+  {
+    "train_index": 1750,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "How many of the cities are in a Bay Area?"
+  },
+  {
+    "train_index": 1761,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "Among all indian restaurants in Castro St., Mountainview, how many of them is about cookhouse in their label?"
+  },
+  {
+    "train_index": 1771,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "How many cities are there in Monterey?"
+  },
+  {
+    "train_index": 1774,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "How many restaurants can you find in Concord?"
+  },
+  {
+    "train_index": 1778,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "In the Bay Area, what is the most common type of food served by restaurants?"
+  },
+  {
+    "train_index": 1802,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Among all the matches SC Ganguly has played in, what is the highest winning margin?"
+  },
+  {
+    "train_index": 1824,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "List the id of the player who won the Orange Cap for 2 consecutive seasons."
+  },
+  {
+    "train_index": 1840,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "How many matches were played by the player with player ID 2?"
+  },
+  {
+    "train_index": 1876,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "List down the match ID of matches that the \"man of the match\" award was given to BB McCullum."
+  },
+  {
+    "train_index": 1916,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "What is the name of the player who has been chosen the most times for 'Man of the Series'?"
+  },
+  {
+    "train_index": 1937,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "Which team wins the toss during the match ID 336011, and can you tell me whether they decided to bat or field?"
+  },
+  {
+    "train_index": 1968,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "How old is Ishan Kishan in 2022?"
+  },
+  {
+    "train_index": 1995,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Provide the losing team's name in the match ID 336039."
+  },
+  {
+    "train_index": 1997,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "What is the second team's name in the match with the lowest winning margin?"
+  },
+  {
+    "train_index": 2740,
+    "db_id": "european_football_1",
+    "level": 1,
+    "question": "Of all the divisions in the world, what percentage of them belong to England?"
+  },
+  {
+    "train_index": 2756,
+    "db_id": "european_football_1",
+    "level": 1,
+    "question": "Which team won the match in the EC division on January 20, 2008 at home?"
+  },
+  {
+    "train_index": 2760,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Which away team in the division of Bundesliga has the highest final time goals?"
+  },
+  {
+    "train_index": 2763,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many times did Valencia's home team win in the LaLiga division?"
+  },
+  {
+    "train_index": 2770,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "For the Ligue 2 game that made the most goals, who is the winner of that game?"
+  },
+  {
+    "train_index": 2787,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many times did the team Werder Bremen win as the away team in matches of the Bundesliga division?"
+  },
+  {
+    "train_index": 2789,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Of the matches in all seasons of the Bundesliga division, how many of them ended with a tie?"
+  },
+  {
+    "train_index": 4922,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Please list the names of the Olympic games that were held in London."
+  },
+  {
+    "train_index": 4927,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Which sport does the event \"Shooting Women's Trap\" belong to?"
+  },
+  {
+    "train_index": 4937,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Show the name of the competitor id 90991."
+  },
+  {
+    "train_index": 4962,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "What is the name of the oldest person who participated in the Olympic Games?"
+  },
+  {
+    "train_index": 4970,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Calculate the average age of the persons who participated in the 1992 Summer Games."
+  },
+  {
+    "train_index": 4999,
+    "db_id": "olympics",
+    "level": 1,
+    "question": "Which region does the NOC code \"COL\" stand for?"
+  },
+  {
+    "train_index": 5048,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Which region is the majority of the athletes from?"
+  },
+  {
+    "train_index": 5065,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "List the names of the games held in Paris."
+  },
+  {
+    "train_index": 5070,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Give the NOC code and region name of the heaviest competitor."
+  },
+  {
+    "train_index": 8147,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "How many units of item no.5 were sold in store no.3 on the day the temperature range was the biggest?"
+  },
+  {
+    "train_index": 8155,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "How many units of item no.5 were sold in store no.3 on average on the days when the max temperature exceeded 90?"
+  },
+  {
+    "train_index": 8174,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "Give the station pressure status recorded by the weather station which contained no.12 store on 2012/5/15."
+  },
+  {
+    "train_index": 8178,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "How many stores are in weather station 12?"
+  },
+  {
+    "train_index": 8180,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "Between 1/1/2012 to 12/31/2014, which date recorded the hottest temperature in weather station 1?"
+  },
+  {
+    "train_index": 8181,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "Which weather station has the highest number of stores?"
+  },
+  {
+    "train_index": 8185,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "Among the stores in weather station 14 in February 2014, which store had sold no less than 300 quantities for item number 44 in a single day?"
+  },
+  {
+    "train_index": 8195,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "Which station has the highest number of stores? Calculate the said station's average maximum temperature in February 2012."
+  },
+  {
+    "train_index": 8206,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "List out stations number and items sold by store 17."
+  }
+]
