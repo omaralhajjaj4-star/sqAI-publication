@@ -249,6 +249,60 @@ recoveries and false rejections (a right first answer sent back) per
 condition. S5 and S6 change together here, so this test cannot say
 which of the two caused a change.
 
+### S9: an empty result always gets a retry
+
+**Motivation.** A query that returns 0 rows is almost always wrong on
+BIRD, but the retry only happened if the validator model failed it
+(rule 4a), and the validator sometimes passed empty results.
+
+**Change.** `executor_node` in `sqai/sql_agents.py` now sends a 0-row
+result back in code, before the validator is asked, as long as an
+attempt is left. The writer gets the reason as its previous error: the
+query ran but returned 0 rows, so a filter value probably does not
+match the data or a filter is in the wrong place. On the last attempt
+an empty result goes to the validator as before. `max_attempts` stays
+at 3. This also applies with the validator switched off, and it saves a
+validator call on every empty result.
+
+### S10: one row for top values
+
+**Motivation.** For "highest", "most" and similar questions BIRD's gold
+returns one row, while the writer sometimes returned every tied row.
+
+**Change.** One writer rule: "For the highest, lowest, most or least of
+something, return one row with ORDER BY ... LIMIT 1, not every tied row,
+unless the question asks for all of them." The restaurant example (train
+1770) showed the opposite pattern (`review = (SELECT MAX(review) ...)`),
+so it now filters, sorts by review and keeps one row. It still gives
+'the house' on the database. No held-out or test question was used to
+write the rule or the example.
+
+The writer prompt goes from 1,272 to 1,298 tokens (o200k_base, before
+the schema is filled in).
+
+### S11: the held-out run
+
+**What.** The 100 held-out questions (`data/bird_heldout_set.json`) on
+the final pipeline: supervisor on, no selector, the S5 validator, the S6
+examples, S9 and S10. Same 4 writers, one condition, 400 question-runs.
+`heldout_test/run_heldout.py` reuses the selector test runner (same log
+rows, manifest with the commit hash, refuses to add to a log from
+another commit, reruns only missing questions) and prints a token and
+cost estimate first (about 2.4M in, 0.24M out, under about $1 for the
+writers). `heldout_test/build_dataset.py` reuses the pipeline test
+builder and writes `heldout_test/results/heldout_dataset.csv` with the
+same columns as the other stages.
+
+**Leakage check (free, no model calls).** None of the 100 held-out
+questions is one of the 5 prompt examples (by train index), none
+appears in any prompt in `sqai/prompts.py`, and none shares even an
+8-word run with a prompt. They do come from the same 6 train databases
+as the examples, as the tune set does.
+
+**Run once**, on the frozen commit, from the repo root:
+`python -m heldout_test.run_heldout`, then
+`python -m heldout_test.build_dataset`.
+
 ## How each stage is analysed
 
 Agreed with Omar on 2026-12-07. Each tuning stage answers one question

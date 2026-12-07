@@ -170,6 +170,14 @@ def executor_node(state: AgentState) -> AgentState:
         # Broken SQL already fails here, before any model is asked.
         plan = explain(sql, db_id)
         columns, rows = run_query_with_columns(sql, db_id)
+        # An empty result is sent back in code, whatever the validator
+        # would say, as long as this is not the last attempt.
+        if not rows and state.get("retry_count", 0) + 1 < max_attempts:
+            return _fail(state, "The query ran but returned 0 rows. A "
+                         "filter value probably does not match the data "
+                         "(check its format against the evidence) or a "
+                         "filter is in the wrong place. Fix that so the "
+                         "query returns the answer.")
         # In the no-validator ablation only SQLite errors cause a retry.
         if state.get("use_validator", True):
             verdict = _invoke(validator_chain, {

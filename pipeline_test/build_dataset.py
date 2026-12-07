@@ -12,7 +12,9 @@ import sys
 import baseline.build_dataset as baseline_table
 from evaluation.bird_data import load_split
 
-# Same folders and names as the runner uses.
+# Same split, folders and names as the runner uses; the held-out builder
+# changes these before it calls main.
+split = "pipeline_test"
 condition = "before" if "before" in sys.argv else "after"
 results_dir = f"pipeline_test/results_{condition}"
 dataset_path = os.path.join(results_dir, f"{condition}_dataset.csv")
@@ -22,7 +24,7 @@ baseline_table.results_dir = results_dir
 
 def main():
     """Score every model's run of this condition and save one table."""
-    questions = {q["question_id"]: q for q in load_split("pipeline_test")}
+    questions = {q["question_id"]: q for q in load_split(split)}
     models = sorted(m for m in os.listdir(results_dir) if os.path.isfile(
         os.path.join(results_dir, m, "log.jsonl")))
     table = []

@@ -98,6 +98,9 @@ Rules:
   joins in the WHERE clause.
 - Return only the columns the question asks for. When dividing, CAST
   the top to REAL so the decimals are kept.
+- For the highest, lowest, most or least of something, return one row
+  with ORDER BY ... LIMIT 1, not every tied row, unless the question
+  asks for all of them.
 - Put your short explanation in reason first, then the query in
   sql_code. sql_code holds only the raw SQL — no markdown fences,
   explanation or comments.
@@ -147,11 +150,10 @@ Asian foods in San Francisco?"
 Evidence: "the most popular refers to max(review); Asian food refers
 to food_type = 'asian'; San Francisco refers to city = 'san francisco'"
   -> {{"reason": "The top review must be taken among Asian restaurants
-  in San Francisco only, so the subquery repeats both filters before
-  MAX. Only the name is asked for.",
+  in San Francisco only, so filter on both first, then sort by review
+  and keep one row. Only the name is asked for.",
   "sql_code": "SELECT label FROM generalinfo WHERE food_type = 'asian'
-  AND city = 'san francisco' AND review = (SELECT MAX(review) FROM
-  generalinfo WHERE food_type = 'asian' AND city = 'san francisco')"}}
+  AND city = 'san francisco' ORDER BY review DESC LIMIT 1"}}
 
 Schema: Player(Player_Id, DOB, ...); Player_Match(Match_Id, Player_Id,
 Role_Id, ...); Rolee(Role_Id, Role_Desc)
