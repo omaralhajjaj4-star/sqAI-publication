@@ -1,0 +1,25 @@
+{
+  "split": "heldout",
+  "condition": "final",
+  "models": {
+    "selector": "openrouter:openai/gpt-oss-20b",
+    "writer": "openrouter_writer:google/gemma-4-31b-it",
+    "validator": "openrouter:openai/gpt-oss-20b",
+    "router": "openrouter:openai/gpt-oss-20b"
+  },
+  "temperature": 0,
+  "max_tokens": 2048,
+  "max_attempts": 3,
+  "git_commit": "3a549d050bebba9a8330d869059806eca8fe45d6",
+  "git_dirty": false,
+  "python": "3.12.13",
+  "packages": {
+    "langchain": "1.5.2",
+    "langchain-core": "1.9.2",
+    "langchain-openai": "1.8.7",
+    "langchain-community": "0.4.2",
+    "langgraph": "1.2.25",
+    "openai": "3.65.0",
+    "SQLAlchemy": "2.1.10"
+  }
+}
