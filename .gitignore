@@ -25,7 +25,3 @@ data/*
 .DS_Store
 ~$*
 *.egg-info/
-
-# Throwaway run output stays local; only the script is tracked.
-dummy/*
-!dummy/throw_away.py
