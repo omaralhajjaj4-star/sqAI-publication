@@ -4,6 +4,10 @@ from typing import Annotated, Any, Literal, TypedDict
 
 from langgraph.graph.message import add_messages
 
+# Most goes an agent gets at one task (first try plus two retries); the SQL
+# writer and the chart coder both use it.
+max_attempts = 3
+
 
 class AgentState(TypedDict, total=False):
     """Everything the agents read and write for one question."""
@@ -21,6 +25,7 @@ class AgentState(TypedDict, total=False):
     sql_query: str | None
     sql_reasoning: str | None
     sql_error: str | None
+    # Failed attempts so far; the run stops when it reaches max_attempts.
     retry_count: int
     # Rows from the query once it runs; stays None until then.
     sql_result: list[tuple] | None
@@ -39,6 +44,7 @@ class AgentState(TypedDict, total=False):
     eda_summary: dict[str, Any] | None
     chart_code: str | None
     chart_error: str | None
+    # Failed chart attempts so far, capped the same way.
     chart_retry_count: int
     # Plotly figures as plain dicts, ready for a front end to draw.
     chart_figures: list[dict] | None

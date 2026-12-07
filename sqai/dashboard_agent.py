@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from sqai.llm import make_llm, read_setting
 from sqai.prompts import dashboard_code_prompt, dashboard_plan_prompt
-from sqai.state import AgentState
+from sqai.state import AgentState, max_attempts
 
 # Built here, not in llm.py, so the BIRD runs don't need this setting.
 coder_llm = make_llm(read_setting("SQAI_CODER_MODEL"))
@@ -23,9 +23,6 @@ coder_llm = make_llm(read_setting("SQAI_CODER_MODEL"))
 # The sandbox script sits next to this file.
 runner_path = os.path.join(os.path.dirname(__file__),
                            "dashboard_sandbox_runner.py")
-
-# A failed chart run gets one more go before the agent gives up.
-max_chart_attempts = 2
 
 
 class DashboardPlan(BaseModel):
@@ -164,6 +161,6 @@ def route_after_dashboard(state: AgentState) -> str:
     """Done, out of attempts, or try the code again."""
     if state.get("chart_figures") is not None:
         return "success"
-    if state.get("chart_retry_count", 0) >= max_chart_attempts:
+    if state.get("chart_retry_count", 0) >= max_attempts:
         return "end"
     return "retry"

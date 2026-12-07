@@ -14,10 +14,8 @@ from sqai.database import explain, get_db, run_query
 from sqai.llm import selector_llm, validator_llm, writer_llm
 from sqai.prompts import (schema_selector_prompt, sql_prompt,
                           sql_validation_prompt)
-from sqai.state import AgentState
+from sqai.state import AgentState, max_attempts
 
-# The writer gets two goes per question, so one retry at most.
-max_attempts = 2
 
 # These mean the model replied badly, not that the API itself failed.
 malformed_output = (OutputParserException, ValidationError)

@@ -90,7 +90,7 @@ Plain meanings: **EX** = predicted rows match the gold rows. **VES / R-VES** = E
 | File | Change |
 |---|---|
 | `sqai/database.py` (new) | Three small functions: `get_db(db_id)` returns a cached LangChain `SQLDatabase` for that file; `explain(sql, db_id)` runs `EXPLAIN QUERY PLAN`; `run_query(sql, db_id)` runs the query on a **read-only** connection (`file:...?mode=ro`) with a 30 s timeout. Replaces every MCP call. |
-| `sqai/sql_agents.py` | Use `database.py` instead of the global Postgres `db` and `call_mcp_tool`. Delete the restricted `eval()` on MCP output (rows now come back as Python tuples). Retry cap becomes one constant `MAX_RETRIES`; remove the double `retry_count` increment on writer exceptions. Bridge-table search uses SQLite foreign keys (works the same through SQLAlchemy). |
+| `sqai/sql_agents.py` | Use `database.py` instead of the global Postgres `db` and `call_mcp_tool`. Delete the restricted `eval()` on MCP output (rows now come back as Python tuples). Retry cap becomes one constant `max_attempts` (3 attempts in all, set in `sqai/state.py`); remove the double `retry_count` increment on writer exceptions. Bridge-table search uses SQLite foreign keys (works the same through SQLAlchemy). |
 | `sqai/state.py` | Add `db_id` and `evidence`. |
 | `sqai/prompts.py` | `SQL_PROMPT` gets an `{evidence}` slot and says "SQLite dialect". Validator prompt says "SQLite query plan" instead of Postgres EXPLAIN. |
 | `sqai/llm.py` | Done 6 Dec 2026: one model per role from `.env` (`SQAI_ROUTER_MODEL`, `SQAI_SELECTOR_MODEL`, `SQAI_WRITER_MODEL`, `SQAI_VALIDATOR_MODEL`, `SQAI_CODER_MODEL`, format `provider:model`). No hardcoded IDs (section 7). |
@@ -212,7 +212,7 @@ SQAI_CODER_MODEL=novita:qwen/qwen3.8-flash
 
 Writer values: `novita:zai-org/glm-5.3-flash`, `deepseek:deepseek-flash`, `novita:qwen/qwen3.8-flash`, `openrouter_writer:google/gemma-4-31b-it`. `llm.py` turns each line into a temperature-0 model; all three providers speak the OpenAI API, so each is a base URL, a key (`OPENROUTER_API_KEY`, `NOVITA_API_KEY`, `DEEPSEEK_API_KEY`) and fields sent on every call (thinking off for the writers, the host pin for OpenRouter). `openrouter_writer` is OpenRouter with the Gemma pin instead of the helper's. No model name is written in code.
 
-**Provenance.** The BIRD runner writes `manifest.json` per run (git commit, dev hash, the five model settings, temperature, `MAX_RETRIES`) and stores, on every result row, the model name the API actually returned (`response_metadata["model_name"]`). DeepSeek has already moved `deepseek-v4-flash` onto V4.1-Flash behind the same name, so this matters.
+**Provenance.** The BIRD runner writes `manifest.json` per run (git commit, dev hash, the five model settings, temperature, `max_attempts`) and stores, on every result row, the model name the API actually returned (`response_metadata["model_name"]`). DeepSeek has already moved `deepseek-v4-flash` onto V4.1-Flash behind the same name, so this matters.
 
 **Must check in the pilot:** every writer returns parseable tool calls (more than about 5% failures means a prompt or method fix before tuning); GLM thinking really off; Gemma accepted through the pinned fp8 route with `effort: none` and returns no reasoning tokens; gpt-oss-20b returns valid tool calls and JSON through the pinned route, with `reasoning: {effort: low}` accepted (a refusal from `require_parameters` means DeepInfra does not support that parameter; if it is reasoning, drop it and expect the higher cost below); the selector's table recall.
 
@@ -281,7 +281,7 @@ About $20 in all. If DeepInfra rejects low reasoning and gpt-oss runs at its def
 | n=20 | n=1,534 headline, 300 ablation subset, clustered bootstrap CIs, McNemar + Holm |
 | Hardcoded models, no provenance | Model per role in `.env`, manifest, returned model name logged per row |
 | EX = "ran without error" | Official BIRD EX (result-set match) |
-| Retry cap mismatch, double increment | `MAX_RETRIES` constant, reported; bug removed |
+| Retry cap mismatch, double increment | `max_attempts` constant (3), reported; bug removed |
 | Single LLM judge | Removed for SQL; deterministic EX; error analysis by two human annotators with kappa |
 | Self-validation bias | Validator is a fixed model, never the writer; condition D measures what it adds |
 | Restricted `eval()` on MCP output | Gone with MCP |

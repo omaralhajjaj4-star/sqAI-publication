@@ -20,7 +20,7 @@ from evaluation.bird_data import load_split, split_files
 from evaluation.call_log import CallLog, add_hosts
 from sqai.graph import sql_graph
 from sqai.llm import max_tokens, models, temperature
-from sqai.sql_agents import max_attempts
+from sqai.state import max_attempts
 
 results_dir = "evaluation/results"
 conditions = ("full", "zero_shot", "no_selector", "no_validator")
@@ -39,7 +39,7 @@ def answer(item: dict, condition: str) -> dict:
     start = time.monotonic()
     if condition == "zero_shot":
         sql = zero_shot(item, config)
-        fields = {"first_sql": sql, "sql": sql, "retries": 0}
+        fields = {"first_sql": sql, "sql": sql, "attempts": 1, "retries": 0}
     else:
         state = {
             "question": item["question"],
@@ -49,17 +49,23 @@ def answer(item: dict, condition: str) -> dict:
             "use_selector": condition != "no_selector",
             "use_validator": condition != "no_validator",
         }
-        first_sql, final = None, {}
+        first_sql, final, attempts = None, {}, 0
         for update in sql_graph.stream(state, config, stream_mode="updates"):
             for node, values in update.items():
                 final.update(values)
-                # The writer's first answer is kept for the no-retry score.
-                if node == "sql_writer" and first_sql is None:
-                    first_sql = values.get("sql_query") or ""
+                # Each writer run is one attempt; the first answer is kept
+                # for the no-retry score.
+                if node == "sql_writer":
+                    attempts += 1
+                    if first_sql is None:
+                        first_sql = values.get("sql_query") or ""
         fields = {
             "first_sql": first_sql or "",
             "sql": final.get("sql_query") or "",
-            "retries": final.get("retry_count", 0),
+            # retry_count counts failures, so it is one too high when every
+            # attempt fails; counting the writer runs avoids that.
+            "attempts": attempts,
+            "retries": attempts - 1,
             "tables": final.get("schema_metadata", {}).get("tables"),
             "last_error": final.get("sql_error"),
         }

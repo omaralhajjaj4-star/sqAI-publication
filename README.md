@@ -1,6 +1,6 @@
 # sqAI
 
-Multi-agent text-to-SQL pipeline built with LangGraph and evaluated on the BIRD benchmark. Each question goes through schema selection, SQL writing and validated execution on its own read-only SQLite database, with one retry when validation or execution fails.
+Multi-agent text-to-SQL pipeline built with LangGraph and evaluated on the BIRD benchmark. Each question goes through schema selection, SQL writing and validated execution on its own read-only SQLite database, with up to two retries (three attempts in all) when validation or execution fails.
 
 This is the publication version of the COM726 dissertation artefact. BIRD scores SQL only, so the runs use `sql_graph` in `graph.py`. The dissertation's supervisor, EDA and dashboard agents are kept in `chat_graph.py` for the full chat flow and never run during BIRD evaluation. The Streamlit GUI remains in git history up to commit `ef7ae16`.
 
