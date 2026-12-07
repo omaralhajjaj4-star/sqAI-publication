@@ -1,0 +1,302 @@
+[
+  {
+    "train_index": 732,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Which actor played the role of Joker in the movie Batman?"
+  },
+  {
+    "train_index": 734,
+    "db_id": "movie",
+    "level": 2,
+    "question": "Which movie is the character Dr. Archibald 'Moonlight' Graham from?"
+  },
+  {
+    "train_index": 736,
+    "db_id": "movie",
+    "level": 3,
+    "question": "How many movies starring Morgan Freeman are suggested by parental guidance?"
+  },
+  {
+    "train_index": 748,
+    "db_id": "movie",
+    "level": 3,
+    "question": "How many movies has the highest networth actor acted in?"
+  },
+  {
+    "train_index": 750,
+    "db_id": "movie",
+    "level": 2,
+    "question": "When is the birthday of the actor who played \"Sully\"?"
+  },
+  {
+    "train_index": 762,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Among the actors born in New York City, list the genre of their movie with a rating greater than 5."
+  },
+  {
+    "train_index": 1677,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "How many restaurants can we find at number 871 on its street?"
+  },
+  {
+    "train_index": 1685,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "List all counties where there is no Bakers Square Restaurant & Pie Shop."
+  },
+  {
+    "train_index": 1695,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "Identify all the restaurants in Marin County by their id."
+  },
+  {
+    "train_index": 1698,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What percentage of restaurants in Monterey County have Mexican food?"
+  },
+  {
+    "train_index": 1707,
+    "db_id": "restaurant",
+    "level": 3,
+    "question": "How many American food restaurants are unpopular in Carmel?"
+  },
+  {
+    "train_index": 1716,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What is the name of the restaurant that is located in El Dorado County, Lake Tahoe region?"
+  },
+  {
+    "train_index": 1721,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "How many restaurants have more than 4 star reviews?"
+  },
+  {
+    "train_index": 1725,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "How many restaurants are on Irving Street?"
+  },
+  {
+    "train_index": 1743,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "How many labels of the restaurant have an unknown country?"
+  },
+  {
+    "train_index": 1753,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "List down the restaurant ID of restaurants located in Sunnyvale."
+  },
+  {
+    "train_index": 1791,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "How many players are from Australia?"
+  },
+  {
+    "train_index": 1832,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Which venue did Kolkata Knight Riders play most of their matches as a Team 1?"
+  },
+  {
+    "train_index": 1860,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "Provide the match IDs which were held on 18th April 2015."
+  },
+  {
+    "train_index": 1910,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "Identify by their ID all the overs in which the player with ID 7 was on strike."
+  },
+  {
+    "train_index": 1940,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "When and for what role did the youngest player appear in his first match?"
+  },
+  {
+    "train_index": 1955,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "How many cities are in U.A.E?"
+  },
+  {
+    "train_index": 1985,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "Count the matches with a total of two innings."
+  },
+  {
+    "train_index": 1992,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "Among the matches played by Royal Challengers Bangalore, what is the match ID of the match with the highest winning margin?"
+  },
+  {
+    "train_index": 2025,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "How many seasons did Pune Warriors participate in?"
+  },
+  {
+    "train_index": 2739,
+    "db_id": "european_football_1",
+    "level": 1,
+    "question": "What is the most consecutive games tied by Ebbsfleet as an away team in the 2008 season?"
+  },
+  {
+    "train_index": 2748,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many matches played in the 2019 season of Scottish Championship league were ended with an equal result of 2-2?"
+  },
+  {
+    "train_index": 2762,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "What is the name of the division that has had the lowest number of draft matches in the 2019 season?"
+  },
+  {
+    "train_index": 2769,
+    "db_id": "european_football_1",
+    "level": 1,
+    "question": "When did the first match that score more than 10 goals happen?"
+  },
+  {
+    "train_index": 2771,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many Away Victories happened on 2016/3/27 in the LaLiga 2 division?"
+  },
+  {
+    "train_index": 2773,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Which country had the game that Away team made the most goals?"
+  },
+  {
+    "train_index": 2790,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many home victories does the Bundesliga division have in more or less than the Premier League division in the 2021 season?"
+  },
+  {
+    "train_index": 4917,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Please list the names of all the Olympic competitors from Finland."
+  },
+  {
+    "train_index": 4932,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Which game has Jessica Carolina Aguilera Aguilera participated in? Give the id of the game."
+  },
+  {
+    "train_index": 4938,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "How many competitor ids does Martina Kohlov have?"
+  },
+  {
+    "train_index": 4957,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "In which cities were the 1976 winter and summer games held?"
+  },
+  {
+    "train_index": 4971,
+    "db_id": "olympics",
+    "level": 1,
+    "question": "List out years that only have summer games."
+  },
+  {
+    "train_index": 4987,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Which region is Yao Ming from?"
+  },
+  {
+    "train_index": 5024,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "What is the game name that was held in Beijing in 2008?"
+  },
+  {
+    "train_index": 5037,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "State the name of the city that held game id 3."
+  },
+  {
+    "train_index": 5055,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "In Barcelona, how many Olympic games were held?"
+  },
+  {
+    "train_index": 8140,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "What was the temperature range of station no.1 on 2012/1/1?"
+  },
+  {
+    "train_index": 8141,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "Please list the dates on which the temperature of station no.2 was above the 30-year normal."
+  },
+  {
+    "train_index": 8149,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "How many units of item no.5 were sold in store no.3 in total on days with a total precipitation of over 0.05?"
+  },
+  {
+    "train_index": 8158,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "How many no.9 items from store no.11 were sold on 2012/12/7?"
+  },
+  {
+    "train_index": 8171,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "Provide the code summarization for the weather recorded by the weather station which contained the no.2 store on 2013/2/12."
+  },
+  {
+    "train_index": 8184,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "How many stores belong to the most windy station?"
+  },
+  {
+    "train_index": 8187,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "Which station sold the highest quantity of item number 5 overall?"
+  },
+  {
+    "train_index": 8188,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "What is the earliest sunrise recorded in the stations with no more than 1 store in February 2012?"
+  },
+  {
+    "train_index": 8211,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "What was the difference of number of units sold in station number 1 and number 2 on year 2012?"
+  }
+]

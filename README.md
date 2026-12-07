@@ -20,8 +20,9 @@ sqai/                 Agent pipeline (importable package)
   sql_agents.py         Schema selector, SQL writer and executor
   database.py           Read-only access to the BIRD SQLite files
 data_prep/            Download BIRD and build the question sets
+baseline/             The 50-question baseline set and its sampler
 evaluation/           BIRD runner and scorer
-  bird_data.py          Loads a split (dev, ablation, tune, heldout)
+  bird_data.py          Loads a split (dev, ablation, tune, heldout, baseline)
   bird_run.py           Runs a condition on a split and logs every answer
   bird_baseline.py      Zero-shot baseline (writer alone)
   bird_score.py         Official execution accuracy by difficulty
