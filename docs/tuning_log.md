@@ -44,6 +44,23 @@ never used for it.
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | | | | | | | | | |
 
+## Changes for the selector test (2026-12-07)
+
+These three changes were designed from the 50 baseline questions
+(`baseline/bird_baseline_set.json`) and are tested on a fresh 50 from the
+tune set (`selector_test/bird_selector_test_set.json`, no overlap with the
+baseline, prompt examples or held-out). They change the pipeline the old
+baseline results in `baseline/results` and `baseline/results_no_supervisor`
+were made with; those results stay as recorded, and the new results are
+only compared with each other. All three apply to both selector test
+conditions (inclusive selector and no selector).
+
+| # | Date | Git commit | Change | Why | Files |
+|---|---|---|---|---|---|
+| S1 | 2026-12-07 | a896574 | Removed the supervisor's clarification route. It can now only send a message to sql_question or conversational. | The clarification route wrongly held back 23 of 200 baseline runs, and 21 of those were right once sent to SQL. | `sqai/supervisor.py`, `sqai/prompts.py`, `sqai/chat_graph.py`, `sqai/state.py` |
+| S2 | 2026-12-07 | 7fcb825 | The schema selector prompt now aims for more tables rather than fewer: when unsure include the table, always include bridge tables, prefer a superset. Wording only, no column names. The examples follow the new rule. | The selector missed a table the gold SQL needed in 13 of the 52 SQL failures. | `sqai/prompts.py` |
+| S3 | 2026-12-07 | a6dafc2 | The executor now runs the query first and gives the validator the column names, row count and up to 5 rows (values cut to 50 characters). An empty or ill-fitting result can send it back for another try; an SQL error still does. The cap stays at max_attempts = 3. | The validator never saw any rows, and nothing reacted to an empty result. | `sqai/sql_agents.py`, `sqai/database.py`, `sqai/prompts.py` |
+
 ## Held-out checkpoints
 
 | Date | Git commit | After change # | Held-out EX (/100) | Notes |

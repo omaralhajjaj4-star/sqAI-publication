@@ -115,6 +115,8 @@ The three near-identical `eval_sql_*.py` scripts are replaced by the one CLI. Th
 
 **Why skip the supervisor in evaluation:** every BIRD question is a SQL question. If the supervisor asks a clarifying question, no SQL comes out and the item scores 0 for a reason that has nothing to do with SQL quality. State this in the method section.
 
+**Update (2026-12-07):** the clarification route has been removed (see `docs/tuning_log.md`, change S1). The supervisor now only routes to SQL or a plain reply.
+
 **Why the paper loses nothing by dropping MCP:** MCP was only a transport for EXPLAIN and execution. The validation idea (plan check + LLM verdict) stays; only the plumbing changes.
 
 ## 4. Protocol details reviewers check
