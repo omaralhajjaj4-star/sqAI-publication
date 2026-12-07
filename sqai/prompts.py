@@ -19,13 +19,16 @@ Evidence (hints on how the question maps to the data; may be empty):
 {evidence}
 
 Rules:
-- Select only the tables needed to answer the question — do not include
-  every table "just in case".
-- Also include any table connected to a selected table via a foreign
-  key when plausibly needed for a join. Questions rarely name every
-  table a query touches: a question about books that mentions author
-  names also needs authors, and grades per student need the table
-  that links students to their courses.
+- A missing table makes the question impossible to answer, while an
+  extra table costs almost nothing. So when in doubt, aim for more
+  tables rather than fewer: a superset of the needed tables is always
+  better than a list that misses one.
+- If you are unsure whether a table is needed, include it.
+- Always include any table that links two needed tables (a bridge or
+  join table). Questions rarely name every table a query touches: a
+  question about books that mentions author names also needs authors,
+  and grades per student need the table that links students to their
+  courses.
 - Return table names exactly as they appear in the list above. Never
   invent, rename, pluralize, or abbreviate a table name.
 
@@ -39,7 +42,10 @@ Question: "In which cities beginning with the letter M have the Olympic
 Games been held?"
 Evidence: "cities beginning with the letter M refer to city_name LIKE
 'M%';"
-  -> {{"relevant_tables": ["city"]}}
+  -> {{"relevant_tables": ["city", "games_city"]}}
+  (the city names are in city; games_city links each city to the Games
+  held there, and it is not certain that city lists host cities only,
+  so it is included too.)
 
 Available tables: sales_in_weather, weather, relation
 Question: "For the home weather station of store no.15, what was the
@@ -54,9 +60,10 @@ Available tables: divisions, matchs
 Question: "What is the highest final-time score across all divisions
 in the 2021 season? Which team was the team that made up that score?"
 Evidence: "MAX(SUM where FTHG, FTAG, season = 2021);"
-  -> {{"relevant_tables": ["matchs"]}}
+  -> {{"relevant_tables": ["matchs", "divisions"]}}
   (the goals, teams and season are all in matchs; "all divisions"
-  means no filter on division, so divisions is not needed.)"""
+  probably means no filter on division, but divisions may still be
+  needed, so it is included rather than left out.)"""
 
 sql_prompt = """You are a SQLite expert writing read-only queries.
 Questions come from many unrelated domains, and each one targets its
