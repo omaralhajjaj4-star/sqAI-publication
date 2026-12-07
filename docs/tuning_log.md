@@ -255,6 +255,9 @@ Agreed with Omar on 2026-12-07. Each tuning stage answers one question
 and has one notebook with the same sections, so the stages read the same
 way in the paper:
 
+Every notebook also saves `metrics_by_condition.png`: EX and Soft F1 per
+model and condition with 95% CIs (added at Omar's request, 2026-12-07).
+
 | Stage | Notebook | Figure 1 | Figure 2 |
 |---|---|---|---|
 | Baseline | `baseline/baseline_analysis.ipynb` | `ex_difference.png`: change in EX without the supervisor | `supervisor_held_back.png`: questions held back, and how many were right once sent to SQL |
