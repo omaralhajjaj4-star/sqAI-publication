@@ -1,0 +1,302 @@
+[
+  {
+    "train_index": 740,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Among the actors who starred in the movie Batman, which one of them is the tallest?"
+  },
+  {
+    "train_index": 742,
+    "db_id": "movie",
+    "level": 3,
+    "question": "What is the average rating of all the movies starring Tom Cruise?"
+  },
+  {
+    "train_index": 743,
+    "db_id": "movie",
+    "level": 2,
+    "question": "How much longer in percentage is the screen time of the most important character in Batman than the least important one?"
+  },
+  {
+    "train_index": 744,
+    "db_id": "movie",
+    "level": 1,
+    "question": "Which movie had the biggest budget? Give the name of the movie."
+  },
+  {
+    "train_index": 745,
+    "db_id": "movie",
+    "level": 2,
+    "question": "What is the MPAA rating for the movie with the character named \"Peter Quill\" in it?"
+  },
+  {
+    "train_index": 755,
+    "db_id": "movie",
+    "level": 3,
+    "question": "Who played the No.2 character in the credit list of the movie \"American Hustle\"?"
+  },
+  {
+    "train_index": 770,
+    "db_id": "movie",
+    "level": 3,
+    "question": "List the runtime of movies starred by an African-American actor born on December 28, 1954."
+  },
+  {
+    "train_index": 1673,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "List all the cities in Sonoma County."
+  },
+  {
+    "train_index": 1675,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "List all cities in the Northern California Region."
+  },
+  {
+    "train_index": 1689,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "Identify all the restaurants in Yolo County by their label."
+  },
+  {
+    "train_index": 1690,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What restaurant on Drive Street in San Rafael doesn't serve American food?"
+  },
+  {
+    "train_index": 1701,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "What cities are located in Northern California?"
+  },
+  {
+    "train_index": 1749,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "Find the percentage of restaurant in Napa Valley."
+  },
+  {
+    "train_index": 1752,
+    "db_id": "restaurant",
+    "level": 1,
+    "question": "What is the city located in Bay Area of Santa Clara?"
+  },
+  {
+    "train_index": 1765,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What is the full address of the restaurant named \"Sanuki Restaurant\"?"
+  },
+  {
+    "train_index": 1783,
+    "db_id": "restaurant",
+    "level": 2,
+    "question": "What is the full address of the most popular restaurant among the diners?"
+  },
+  {
+    "train_index": 1817,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "What is the batting hand of MK Pandey?"
+  },
+  {
+    "train_index": 1830,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "Which season played the highest number of matches at M Chinnaswamy Stadium?"
+  },
+  {
+    "train_index": 1841,
+    "db_id": "soccer_2016",
+    "level": 2,
+    "question": "List the first team's name in the match with the highest winning margin."
+  },
+  {
+    "train_index": 1865,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Who got the Man of the Series Award in 2010?"
+  },
+  {
+    "train_index": 1971,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Provide the players' names in both teams of the match that was held in June 2014."
+  },
+  {
+    "train_index": 1979,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "Who was the captain-keeper of Rising Pune Supergiants?"
+  },
+  {
+    "train_index": 2003,
+    "db_id": "soccer_2016",
+    "level": 1,
+    "question": "How many matches are there in April, 2008?"
+  },
+  {
+    "train_index": 2024,
+    "db_id": "soccer_2016",
+    "level": 3,
+    "question": "How many matches did team Kings XI Punjab win in season year 2008?"
+  },
+  {
+    "train_index": 2757,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "What is the name of the division in which Club Brugge and Genk competed on September 13, 2009?"
+  },
+  {
+    "train_index": 2780,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many Eredivisie teams have played in 2008?"
+  },
+  {
+    "train_index": 2783,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "How many matches were held during the 2021 season's Premier League?"
+  },
+  {
+    "train_index": 2785,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Which team won the match of the Bundesliga division on 2020/10/2?"
+  },
+  {
+    "train_index": 2792,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Which team had more home victories in the 2021 season's matches of the Bundesliga division, Augsburg or Mainz?"
+  },
+  {
+    "train_index": 2793,
+    "db_id": "european_football_1",
+    "level": 2,
+    "question": "Which team had the most final-time home-team goals in the 2021 season's matches of the Bundesliga division?"
+  },
+  {
+    "train_index": 4931,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "For Peter Kohnke, show the name of his/her region."
+  },
+  {
+    "train_index": 4947,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "Which cities hosted at least 3 Olympic games?"
+  },
+  {
+    "train_index": 4977,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "Which region has the highest medal number?"
+  },
+  {
+    "train_index": 4985,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "What is the average height of male athletes playing basketball sport?"
+  },
+  {
+    "train_index": 5002,
+    "db_id": "olympics",
+    "level": 1,
+    "question": "Provide hockey's sport id."
+  },
+  {
+    "train_index": 5006,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "How many kinds of events belong to the sport of cycling?"
+  },
+  {
+    "train_index": 5042,
+    "db_id": "olympics",
+    "level": 2,
+    "question": "What is the percentage of the people who are under 35 and participated in the summer season?"
+  },
+  {
+    "train_index": 5064,
+    "db_id": "olympics",
+    "level": 3,
+    "question": "What is the NOC code of the region of the competitors weighted 77 kg?"
+  },
+  {
+    "train_index": 8137,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "How many units of item no.9 were sold in store no.1 on 2012/1/1?"
+  },
+  {
+    "train_index": 8138,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "How many units of item no.9 were sold in store no.1 in total in January, 2012?"
+  },
+  {
+    "train_index": 8177,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "What is the item number of the product with the highest number of units sold in store number 1 on 1/1/2012?"
+  },
+  {
+    "train_index": 8190,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "What are the items sold by the store during the day whose station recorded the thickest snowfall?"
+  },
+  {
+    "train_index": 8193,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "On February 8, 2014, what is the minimum temperature in the station where store 29 belongs?"
+  },
+  {
+    "train_index": 8198,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "How many days did the show fell more than 5 inches?"
+  },
+  {
+    "train_index": 8199,
+    "db_id": "sales_in_weather",
+    "level": 1,
+    "question": "How many days did the sun rise before 5 AM?"
+  },
+  {
+    "train_index": 8202,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "How many stations were able to sell item 5 on January 2014?"
+  },
+  {
+    "train_index": 8204,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "How many units of item 7 have been sold by store 7 when the snow is less than 5 inches?"
+  },
+  {
+    "train_index": 8208,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "What is the sea level and average speed for store number 3 and store number 4?"
+  },
+  {
+    "train_index": 8212,
+    "db_id": "sales_in_weather",
+    "level": 2,
+    "question": "What was the average temperature difference between store number 18 and 19 on 16 September 2022?"
+  },
+  {
+    "train_index": 8216,
+    "db_id": "sales_in_weather",
+    "level": 3,
+    "question": "What was the average temperature differences during May 2012 for store number 6 and 7?"
+  }
+]

@@ -25,3 +25,6 @@ data/*
 .DS_Store
 ~$*
 *.egg-info/
+
+# Old sqai code the pipeline test copies out for its before run
+pipeline_test/before_code/

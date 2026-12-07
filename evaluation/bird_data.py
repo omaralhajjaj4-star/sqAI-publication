@@ -11,12 +11,14 @@ tune_json = "data/bird_tune_set.json"
 heldout_json = "data/bird_heldout_set.json"
 baseline_json = "baseline/bird_baseline_set.json"
 selector_test_json = "selector_test/bird_selector_test_set.json"
+pipeline_test_json = "pipeline_test/bird_pipeline_test_set.json"
 
 # dev: all 1,534 dev questions. ablation: the fixed 300 dev questions.
 # tune: 195 train questions to tune prompts on. heldout: 100 train
 # questions to check the tuning did not just fit the tune set. baseline:
 # 50 of the tune questions to measure the baseline on. selector_test: 50
-# other tune questions for the with/without selector test.
+# other tune questions for the with/without selector test. pipeline_test:
+# 50 more tune questions for the old vs new prompts test (S8).
 # Each split lists the files it is built from, and runs save their hashes.
 split_files = {
     "dev": [dev_json],
@@ -25,6 +27,7 @@ split_files = {
     "heldout": [train_json, heldout_json],
     "baseline": [train_json, baseline_json],
     "selector_test": [train_json, selector_test_json],
+    "pipeline_test": [train_json, pipeline_test_json],
 }
 
 # Which script makes each file, so a missing file can say how to get it.
@@ -36,6 +39,7 @@ makers = {
     heldout_json: "data_prep.sample_tuning_set",
     baseline_json: "baseline.sample_baseline_set",
     selector_test_json: "selector_test.sample_selector_set",
+    pipeline_test_json: "pipeline_test.sample_pipeline_set",
 }
 
 
@@ -56,7 +60,8 @@ def load_split(split: str) -> list[dict]:
         wanted = {q["question_id"] for q in read_json(ablation_json)}
         questions = [q for q in read_json(dev_json)
                      if q["question_id"] in wanted]
-    elif split in ("tune", "heldout", "baseline", "selector_test"):
+    elif split in ("tune", "heldout", "baseline", "selector_test",
+                   "pipeline_test"):
         # These files only point at rows of train.json, so the evidence
         # and gold SQL are looked up there.
         train = read_json(train_json)
