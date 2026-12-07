@@ -1,6 +1,7 @@
 # Runs the 50 baseline questions through every agent except the dashboard
 # (supervisor, schema selector, SQL writer, validator and executor, EDA) and
-# logs one row per question. This makes real model calls, so it costs money.
+# logs one row per question, once for each of the four writers. This makes
+# real model calls, so it costs money; finished writers are skipped.
 # Run from the repo root: python -m baseline.run_baseline
 # Then build the analysis table: python -m baseline.build_dataset
 
@@ -8,6 +9,8 @@
 import json
 import os
 import platform
+import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from importlib.metadata import version
@@ -22,6 +25,10 @@ from sqai.state import max_attempts
 
 results_dir = "baseline/results"
 workers = 4
+# The four writers the paper compares; the other agents' models come from .env.
+writers = ["deepseek:deepseek-flash", "novita:zai-org/glm-5.3-flash",
+           "novita:qwen/qwen3.8-flash",
+           "openrouter_writer:google/gemma-4-31b-it"]
 
 
 def answer(item: dict) -> dict:
@@ -75,13 +82,25 @@ def answer(item: dict) -> dict:
     }
 
 
-def main():
-    """Run every baseline question not answered yet and save the log."""
+def run_writer():
+    """Run every baseline question not answered yet for the .env writer."""
     # One folder per writer, so runs with different writers never mix.
     writer = models["writer"].split(":", 1)[1].split("/")[-1]
     out = os.path.join(results_dir, writer)
     os.makedirs(out, exist_ok=True)
     log_path = os.path.join(out, "log.jsonl")
+
+    # Skip questions already in the log, so a stopped run can carry on.
+    done = set()
+    if os.path.exists(log_path):
+        with open(log_path) as f:
+            done = {json.loads(line)["question_id"] for line in f}
+    todo = [q for q in load_split("baseline")
+            if q["question_id"] not in done]
+    print(f"{out}: {len(done)} done, {len(todo)} to run")
+    # A finished writer is left alone, even if the code has moved on since.
+    if not todo:
+        return
 
     # Everything needed to say exactly how this run was made.
     settings = {
@@ -113,15 +132,6 @@ def main():
         with open(manifest_path, "w") as f:
             json.dump(settings, f, indent=2)
 
-    # Skip questions already in the log, so a stopped run can carry on.
-    done = set()
-    if os.path.exists(log_path):
-        with open(log_path) as f:
-            done = {json.loads(line)["question_id"] for line in f}
-    todo = [q for q in load_split("baseline")
-            if q["question_id"] not in done]
-    print(f"{out}: {len(done)} done, {len(todo)} to run")
-
     failed = 0
     with ThreadPoolExecutor(workers) as pool, open(log_path, "a") as log:
         futures = {pool.submit(answer, q): q for q in todo}
@@ -142,6 +152,22 @@ def main():
             print(f"[{n}/{len(todo)}] q{qid} {row['seconds']}s")
     if failed:
         print(f"{failed} questions failed; run the same command again.")
+
+
+def main():
+    """Run the baseline once per writer, each in its own process."""
+    # The models are read from .env when sqai.llm is imported, so each writer
+    # gets a fresh process with SQAI_WRITER_MODEL set to it.
+    if sys.argv[1:] == ["one"]:
+        run_writer()
+        return
+    for writer_model in writers:
+        result = subprocess.run(
+            [sys.executable, "-m", "baseline.run_baseline", "one"],
+            env={**os.environ, "SQAI_WRITER_MODEL": writer_model})
+        # One writer failing (e.g. no credit) should not stop the others.
+        if result.returncode:
+            print(f"{writer_model} stopped early; run again to finish it.")
 
 
 if __name__ == "__main__":

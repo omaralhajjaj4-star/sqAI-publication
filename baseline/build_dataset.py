@@ -1,11 +1,9 @@
-# Turns a baseline run's log into one table to analyse: one row per question
-# with its scores, retries, the gold answer and ours. No model calls; it only
-# runs SQL on the local databases, so it is free to re-run.
-# Run from the repo root: python -m baseline.build_dataset
-# (add a writer folder name, e.g. deepseek-flash, if there is more than one)
+# Turns every writer's baseline log into one table to analyse: one row per
+# question and writer, with its scores, retries, the gold answer and ours.
+# No model calls; it only runs SQL on the local databases, so it is free to
+# re-run. Run from the repo root: python -m baseline.build_dataset
 
 
-import argparse
 import csv
 import json
 import os
@@ -17,18 +15,19 @@ from evaluation.bird_score import execution_accuracy
 from sqai.database import run_query
 
 results_dir = "baseline/results"
+dataset_path = "baseline/results/dataset.csv"
 # Enough rows to see what went wrong without making the table unreadable.
 rows_shown = 20
 
 # Short numbers first so the table is easy to sort and filter; long text
 # goes last.
 columns = [
-    "question_id", "db_id", "level",
+    "writer", "question_id", "db_id", "level",
     "ex", "ex_first", "outcome", "jaccard", "jaccard_first",
     "route", "attempts", "retries", "last_error", "eda_status",
     "gold_row_count", "pred_row_count",
     "calls", "input_tokens", "output_tokens", "seconds",
-    "condition", "writer",
+    "condition",
     "tables", "question", "evidence", "gold_sql", "first_sql", "final_sql",
     "gold_rows", "pred_rows", "eda_reply",
 ]
@@ -60,23 +59,14 @@ def jaccard(gold: list[tuple] | None, pred: list[tuple] | None) -> float:
     return round(len(gold & pred) / len(gold | pred), 4)
 
 
-def main():
-    """Score a baseline run and save it as dataset.csv in its folder."""
-    parser = argparse.ArgumentParser(
-        description="Build the analysis table for a baseline run.")
-    parser.add_argument("writer", nargs="?",
-                        help="writer folder in baseline/results")
-    args = parser.parse_args()
-    writer = args.writer or sorted(os.listdir(results_dir))[0]
+def build_rows(writer: str, questions: dict) -> list[dict]:
+    """Score one writer's run and return its rows of the table."""
     out = os.path.join(results_dir, writer)
-
     with open(os.path.join(out, "manifest.json")) as f:
         manifest = json.load(f)
     with open(os.path.join(out, "log.jsonl")) as f:
         log = sorted((json.loads(line) for line in f),
                      key=lambda r: r["question_id"])
-    # The gold SQL and the evidence come from BIRD's train.json.
-    questions = {q["question_id"]: q for q in load_split("baseline")}
     gold = {qid: q["SQL"] for qid, q in questions.items()}
 
     # EX comes from BIRD's own scorer, for the final and the first SQL.
@@ -91,6 +81,7 @@ def main():
         first_rows = fetch_rows(row["first_sql"], row["db_id"])
         usage = [call.get("usage") or {} for call in row["calls"]]
         table.append({
+            "writer": writer,
             "question_id": row["question_id"],
             "db_id": row["db_id"],
             "level": int(row["difficulty"].split()[-1]),
@@ -113,7 +104,6 @@ def main():
                                  for u in usage),
             "seconds": row["seconds"],
             "condition": manifest["condition"],
-            "writer": writer,
             "tables": json.dumps(row["tables"]),
             "question": q["question"],
             "evidence": q["evidence"],
@@ -127,14 +117,12 @@ def main():
                                     default=str),
             "eda_reply": row["eda_reply"],
         })
+    return table
 
-    dataset_path = os.path.join(out, "dataset.csv")
-    with open(dataset_path, "w", newline="", encoding="utf-8") as f:
-        writer_csv = csv.DictWriter(f, fieldnames=columns)
-        writer_csv.writeheader()
-        writer_csv.writerows(table)
 
-    # A short summary by level, so the run can be checked at a glance.
+def summarise(writer: str, table: list[dict]):
+    """Print one writer's scores by level, to check the run at a glance."""
+    print(writer)
     by_level = defaultdict(list)
     for r in table:
         by_level[f"level {r['level']}"].append(r)
@@ -144,14 +132,34 @@ def main():
         n = len(group)
         if not n:
             continue
-        print(f"{name:8} n={n:3}  "
+        print(f"  {name:8} n={n:3}  "
               f"EX {100 * sum(r['ex'] for r in group) / n:5.1f}%  "
               f"first {100 * sum(r['ex_first'] for r in group) / n:5.1f}%  "
               f"Jaccard {sum(r['jaccard'] for r in group) / n:.3f}")
-    print("Outcomes:", dict(Counter(r["outcome"] for r in table)))
-    print("Supervisor routes:", dict(Counter(r["route"] for r in table)))
-    print("EDA:", dict(Counter(r["eda_status"] for r in table)))
-    print(f"Saved {len(table)} rows to {dataset_path}")
+    print("  Outcomes:", dict(Counter(r["outcome"] for r in table)))
+    print("  Supervisor routes:", dict(Counter(r["route"] for r in table)))
+    print("  EDA:", dict(Counter(r["eda_status"] for r in table)))
+
+
+def main():
+    """Score every writer's run and save them all in one dataset.csv."""
+    # The gold SQL and the evidence come from BIRD's train.json.
+    questions = {q["question_id"]: q for q in load_split("baseline")}
+    # Every writer folder that has a log, in a fixed order.
+    writers = sorted(w for w in os.listdir(results_dir) if os.path.isfile(
+        os.path.join(results_dir, w, "log.jsonl")))
+    table = []
+    for writer in writers:
+        rows = build_rows(writer, questions)
+        summarise(writer, rows)
+        table += rows
+
+    with open(dataset_path, "w", newline="", encoding="utf-8") as f:
+        writer_csv = csv.DictWriter(f, fieldnames=columns)
+        writer_csv.writeheader()
+        writer_csv.writerows(table)
+    print(f"Saved {len(table)} rows ({len(writers)} writers) to "
+          f"{dataset_path}")
 
 
 if __name__ == "__main__":
