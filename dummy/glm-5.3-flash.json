@@ -1,0 +1,998 @@
+{
+  "models": {
+    "selector": "openrouter:openai/gpt-oss-20b",
+    "writer": "novita:zai-org/glm-5.3-flash",
+    "validator": "openrouter:openai/gpt-oss-20b"
+  },
+  "rows": [
+    {
+      "question_id": 8137,
+      "db_id": "sales_in_weather",
+      "question": "How many units of item no.9 were sold in store no.1 on 2012/1/1?",
+      "evidence": "store no. 1 refers to store_nbr = 1; item no. 9 refers to item_nbr = 9; on 2012/1/1 refers to date = '2012-01-01'",
+      "SQL": "SELECT units FROM sales_in_weather WHERE `date` = '2012-01-01' AND store_nbr = 1 AND item_nbr = 9",
+      "difficulty": "level 1",
+      "sql": "SELECT units FROM sales_in_weather WHERE store_nbr = 1 AND item_nbr = 9 AND date = '2012-01-01'",
+      "steps": [
+        {
+          "node": "schema_selector",
+          "retry_count": 0,
+          "tables": [
+            "sales_in_weather"
+          ]
+        },
+        {
+          "node": "sql_writer",
+          "sql_query": "SELECT units FROM sales_in_weather WHERE store_nbr = 1 AND item_nbr = 9 AND date = '2012-01-01'",
+          "sql_reasoning": "Filter sales_in_weather on store_nbr = 1, item_nbr = 9, and date = '2012-01-01', returning the units sold.",
+          "sql_error": null,
+          "retry_count": 0,
+          "tables": [
+            "sales_in_weather"
+          ]
+        },
+        {
+          "node": "executor",
+          "sql_query": "SELECT units FROM sales_in_weather WHERE store_nbr = 1 AND item_nbr = 9 AND date = '2012-01-01'",
+          "sql_reasoning": "Filter sales_in_weather on store_nbr = 1, item_nbr = 9, and date = '2012-01-01', returning the units sold.",
+          "sql_error": null,
+          "retry_count": 0,
+          "sql_result": [
+            [
+              29
+            ]
+          ],
+          "tables": [
+            "sales_in_weather"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "step": "schema_selector",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587421-fKq7rmIyTEFzRcudBUpt",
+          "usage": {
+            "completion_tokens": 61,
+            "prompt_tokens": 749,
+            "total_tokens": 810,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 35,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 736,
+              "video_tokens": 0
+            },
+            "cost": 1.997e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 1.997e-05,
+              "upstream_inference_prompt_cost": 1.143e-05,
+              "upstream_inference_completions_cost": 8.54e-06
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "relevant_tables": [
+              "sales_in_weather"
+            ]
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        },
+        {
+          "step": "sql_writer",
+          "model": "zai-org/glm-5.3-flash",
+          "id": "6bbb11d186c6fa7f833f983e5a90db43",
+          "usage": {
+            "completion_tokens": 80,
+            "prompt_tokens": 1166,
+            "total_tokens": 1246,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": 0,
+              "audio_tokens": 0,
+              "reasoning_tokens": 0,
+              "rejected_prediction_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "reason": "Filter sales_in_weather on store_nbr = 1, item_nbr = 9, and date = '2012-01-01', returning the units sold.",
+            "sql_code": "SELECT units FROM sales_in_weather WHERE store_nbr = 1 AND item_nbr = 9 AND date = '2012-01-01'"
+          },
+          "text": "",
+          "provider": "novita",
+          "host": "novita"
+        },
+        {
+          "step": "executor",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587424-Wq14nR4sL0anUXt55ze8",
+          "usage": {
+            "completion_tokens": 73,
+            "prompt_tokens": 1589,
+            "total_tokens": 1662,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 3,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 544,
+              "video_tokens": 0
+            },
+            "cost": 4.973e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 4.973e-05,
+              "upstream_inference_prompt_cost": 3.951e-05,
+              "upstream_inference_completions_cost": 1.022e-05
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "is_valid": true,
+            "failure_type": "none",
+            "reason": "The query correctly selects the units sold for item 9 in store 1 on 2012-01-01, matching the question and evidence, and the plan shows an indexed search."
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        }
+      ],
+      "ex": 1,
+      "gold_rows": {
+        "count": 1,
+        "columns": 1,
+        "first": [
+          [
+            29
+          ]
+        ]
+      },
+      "pred_rows": {
+        "count": 1,
+        "columns": 1,
+        "first": [
+          [
+            29
+          ]
+        ]
+      }
+    },
+    {
+      "question_id": 1720,
+      "db_id": "restaurant",
+      "question": "List every city in San Mateo County.",
+      "evidence": "",
+      "SQL": "SELECT city FROM geographic WHERE county = 'san mateo county'",
+      "difficulty": "level 1",
+      "sql": "SELECT city FROM geographic WHERE county = 'san mateo county'",
+      "steps": [
+        {
+          "node": "schema_selector",
+          "retry_count": 0,
+          "tables": [
+            "generalinfo",
+            "geographic",
+            "location"
+          ]
+        },
+        {
+          "node": "sql_writer",
+          "sql_query": "SELECT city FROM geographic WHERE county = 'san mateo county'",
+          "sql_reasoning": "The geographic table has county and city columns, so filter on county = 'san mateo county' and return the cities.",
+          "sql_error": null,
+          "retry_count": 0,
+          "tables": [
+            "generalinfo",
+            "geographic",
+            "location"
+          ]
+        },
+        {
+          "node": "executor",
+          "sql_query": "SELECT city FROM geographic WHERE county = 'san mateo county'",
+          "sql_reasoning": "The geographic table has county and city columns, so filter on county = 'san mateo county' and return the cities.",
+          "sql_error": null,
+          "retry_count": 0,
+          "sql_result": [
+            [
+              "atherton"
+            ],
+            [
+              "belmont"
+            ],
+            [
+              "brisbane"
+            ],
+            [
+              "burlingame"
+            ],
+            [
+              "colma"
+            ]
+          ],
+          "tables": [
+            "generalinfo",
+            "geographic",
+            "location"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "step": "schema_selector",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587441-u3GCXqXhuVr46FBvXkzZ",
+          "usage": {
+            "completion_tokens": 66,
+            "prompt_tokens": 685,
+            "total_tokens": 751,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 44,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 672,
+              "video_tokens": 0
+            },
+            "cost": 1.971e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 1.971e-05,
+              "upstream_inference_prompt_cost": 1.047e-05,
+              "upstream_inference_completions_cost": 9.24e-06
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "relevant_tables": [
+              "geographic",
+              "location"
+            ]
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        },
+        {
+          "step": "sql_writer",
+          "model": "zai-org/glm-5.3-flash",
+          "id": "2f06655e42da3302755473285090c870",
+          "usage": {
+            "completion_tokens": 56,
+            "prompt_tokens": 1335,
+            "total_tokens": 1391,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": 0,
+              "audio_tokens": 0,
+              "reasoning_tokens": 0,
+              "rejected_prediction_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "reason": "The geographic table has county and city columns, so filter on county = 'san mateo county' and return the cities.",
+            "sql_code": "SELECT city FROM geographic WHERE county = 'san mateo county'"
+          },
+          "text": "",
+          "provider": "novita",
+          "host": "novita"
+        },
+        {
+          "step": "executor",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587444-Vjb0WCPNnF3RDnskjkRF",
+          "usage": {
+            "completion_tokens": 142,
+            "prompt_tokens": 1482,
+            "total_tokens": 1624,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 82,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 1472,
+              "video_tokens": 0
+            },
+            "cost": 4.226e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 4.226e-05,
+              "upstream_inference_prompt_cost": 2.238e-05,
+              "upstream_inference_completions_cost": 1.988e-05
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "is_valid": true,
+            "failure_type": "none",
+            "reason": "The query correctly selects the city names from the geographic table where the county matches 'san mateo county', which answers the question to list every city in San Mateo County."
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        }
+      ],
+      "ex": 1,
+      "gold_rows": {
+        "count": 24,
+        "columns": 1,
+        "first": [
+          [
+            "atherton"
+          ],
+          [
+            "belmont"
+          ],
+          [
+            "brisbane"
+          ],
+          [
+            "burlingame"
+          ],
+          [
+            "colma"
+          ]
+        ]
+      },
+      "pred_rows": {
+        "count": 24,
+        "columns": 1,
+        "first": [
+          [
+            "atherton"
+          ],
+          [
+            "belmont"
+          ],
+          [
+            "brisbane"
+          ],
+          [
+            "burlingame"
+          ],
+          [
+            "colma"
+          ]
+        ]
+      }
+    },
+    {
+      "question_id": 745,
+      "db_id": "movie",
+      "question": "What is the MPAA rating for the movie with the character named \"Peter Quill\" in it?",
+      "evidence": "MPAA rating = 'G' means General audiences; MPAA rating = 'PG' means Parental guidance suggested; MPAA rating = 'R'means Restricted; MPAA rating = 'X' means No one under 17 admitted",
+      "SQL": "SELECT T1.`MPAA Rating` FROM movie AS T1 INNER JOIN characters AS T2 ON T1.MovieID = T2.MovieID WHERE T2.`Character Name` = 'Peter Quill'",
+      "difficulty": "level 2",
+      "sql": "SELECT m.`MPAA Rating` FROM characters AS c INNER JOIN movie AS m ON c.MovieID = m.MovieID WHERE c.`Character Name` = 'Peter Quill'",
+      "steps": [
+        {
+          "node": "schema_selector",
+          "retry_count": 0,
+          "tables": [
+            "characters",
+            "movie"
+          ]
+        },
+        {
+          "node": "sql_writer",
+          "sql_query": "SELECT m.`MPAA Rating` FROM characters AS c INNER JOIN movie AS m ON c.MovieID = m.MovieID WHERE c.`Character Name` = 'Peter Quill'",
+          "sql_reasoning": "Join characters to movie on MovieID, filter on Character Name = 'Peter Quill', return the MPAA Rating.",
+          "sql_error": null,
+          "retry_count": 0,
+          "tables": [
+            "characters",
+            "movie"
+          ]
+        },
+        {
+          "node": "executor",
+          "sql_query": "SELECT m.`MPAA Rating` FROM characters AS c INNER JOIN movie AS m ON c.MovieID = m.MovieID WHERE c.`Character Name` = 'Peter Quill'",
+          "sql_reasoning": "Join characters to movie on MovieID, filter on Character Name = 'Peter Quill', return the MPAA Rating.",
+          "sql_error": null,
+          "retry_count": 0,
+          "sql_result": [
+            [
+              "PG-13"
+            ]
+          ],
+          "tables": [
+            "characters",
+            "movie"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "step": "schema_selector",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587455-kdA5hdFTqh3QghDEoal1",
+          "usage": {
+            "completion_tokens": 84,
+            "prompt_tokens": 746,
+            "total_tokens": 830,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 65,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 736,
+              "video_tokens": 0
+            },
+            "cost": 2.31e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 2.31e-05,
+              "upstream_inference_prompt_cost": 1.134e-05,
+              "upstream_inference_completions_cost": 1.176e-05
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "relevant_tables": [
+              "characters",
+              "movie"
+            ]
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        },
+        {
+          "step": "sql_writer",
+          "model": "zai-org/glm-5.3-flash",
+          "id": "6d4225e5d59d89b07aa63713fa5f4df9",
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 1538,
+            "total_tokens": 1616,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": 0,
+              "audio_tokens": 0,
+              "reasoning_tokens": 0,
+              "rejected_prediction_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "reason": "Join characters to movie on MovieID, filter on Character Name = 'Peter Quill', return the MPAA Rating.",
+            "sql_code": "SELECT m.`MPAA Rating` FROM characters AS c INNER JOIN movie AS m ON c.MovieID = m.MovieID WHERE c.`Character Name` = 'Peter Quill'"
+          },
+          "text": "",
+          "provider": "novita",
+          "host": "novita"
+        },
+        {
+          "step": "executor",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587458-tiNdtlJmXo6Ayux5Px8o",
+          "usage": {
+            "completion_tokens": 167,
+            "prompt_tokens": 1589,
+            "total_tokens": 1756,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 100,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 544,
+              "video_tokens": 0
+            },
+            "cost": 6.289e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 6.289e-05,
+              "upstream_inference_prompt_cost": 3.951e-05,
+              "upstream_inference_completions_cost": 2.338e-05
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "is_valid": true,
+            "failure_type": "none",
+            "reason": "The query correctly joins the characters and movie tables, filters for the character named \"Peter Quill\", and returns the MPAA rating of the associated movie, exactly answering the question."
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        }
+      ],
+      "ex": 1,
+      "gold_rows": {
+        "count": 1,
+        "columns": 1,
+        "first": [
+          [
+            "PG-13"
+          ]
+        ]
+      },
+      "pred_rows": {
+        "count": 1,
+        "columns": 1,
+        "first": [
+          [
+            "PG-13"
+          ]
+        ]
+      }
+    },
+    {
+      "question_id": 1997,
+      "db_id": "soccer_2016",
+      "question": "What is the second team's name in the match with the lowest winning margin?",
+      "evidence": "lowest winning margin refers to MIN(win_margin); team name refers to team_name; second team refers to team_2",
+      "SQL": "SELECT T1.team_name FROM Team AS T1 INNER JOIN Match AS T2 ON T1.team_id = T2.team_2 ORDER BY T2.win_margin LIMIT 1",
+      "difficulty": "level 2",
+      "sql": "SELECT T.Team_Name FROM Match AS M INNER JOIN Team AS T ON M.Team_2 = T.Team_Id WHERE M.Win_Margin = (SELECT MIN(Win_Margin) FROM Match)",
+      "steps": [
+        {
+          "node": "schema_selector",
+          "retry_count": 0,
+          "tables": [
+            "Match",
+            "Player_Match",
+            "Team"
+          ]
+        },
+        {
+          "node": "sql_writer",
+          "sql_query": "SELECT T.Team_Name FROM Match AS M INNER JOIN Team AS T ON M.Team_2 = T.Team_Id WHERE M.Win_Margin = (SELECT MIN(Win_Margin) FROM Match)",
+          "sql_reasoning": "Find the match with MIN(Win_Margin), then join Team on Team_2 to get its name.",
+          "sql_error": null,
+          "retry_count": 0,
+          "tables": [
+            "Match",
+            "Player_Match",
+            "Team"
+          ]
+        },
+        {
+          "node": "executor",
+          "sql_query": "SELECT T.Team_Name FROM Match AS M INNER JOIN Team AS T ON M.Team_2 = T.Team_Id WHERE M.Win_Margin = (SELECT MIN(Win_Margin) FROM Match)",
+          "sql_reasoning": "Find the match with MIN(Win_Margin), then join Team on Team_2 to get its name.",
+          "sql_error": null,
+          "retry_count": 0,
+          "sql_result": [
+            [
+              "Kings XI Punjab"
+            ],
+            [
+              "Kings XI Punjab"
+            ],
+            [
+              "Rajasthan Royals"
+            ],
+            [
+              "Mumbai Indians"
+            ],
+            [
+              "Delhi Daredevils"
+            ]
+          ],
+          "tables": [
+            "Match",
+            "Player_Match",
+            "Team"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "step": "schema_selector",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587476-K3mHa5icRRz3m9VxylsN",
+          "usage": {
+            "completion_tokens": 77,
+            "prompt_tokens": 779,
+            "total_tokens": 856,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 47,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 768,
+              "video_tokens": 0
+            },
+            "cost": 2.263e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 2.263e-05,
+              "upstream_inference_prompt_cost": 1.185e-05,
+              "upstream_inference_completions_cost": 1.078e-05
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "relevant_tables": [
+              "Match",
+              "Team"
+            ]
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        },
+        {
+          "step": "sql_writer",
+          "model": "zai-org/glm-5.3-flash",
+          "id": "aebf7122ff97a34ea69b5404674e5b03",
+          "usage": {
+            "completion_tokens": 79,
+            "prompt_tokens": 1756,
+            "total_tokens": 1835,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": 0,
+              "audio_tokens": 0,
+              "reasoning_tokens": 0,
+              "rejected_prediction_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "reason": "Find the match with MIN(Win_Margin), then join Team on Team_2 to get its name.",
+            "sql_code": "SELECT T.Team_Name FROM Match AS M INNER JOIN Team AS T ON M.Team_2 = T.Team_Id WHERE M.Win_Margin = (SELECT MIN(Win_Margin) FROM Match)"
+          },
+          "text": "",
+          "provider": "novita",
+          "host": "novita"
+        },
+        {
+          "step": "executor",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587478-cts7HRevZ2zGh6hxA763",
+          "usage": {
+            "completion_tokens": 199,
+            "prompt_tokens": 1590,
+            "total_tokens": 1789,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 118,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 32,
+              "video_tokens": 0
+            },
+            "cost": 7.508e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 7.508e-05,
+              "upstream_inference_prompt_cost": 4.722e-05,
+              "upstream_inference_completions_cost": 2.786e-05
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "is_valid": true,
+            "failure_type": "none",
+            "reason": "The query correctly selects the second team's name from the match with the lowest winning margin, matching the question and evidence. It parses and plans without error, and the plan is efficient enough for typical data sizes."
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        }
+      ],
+      "ex": 0,
+      "gold_rows": {
+        "count": 1,
+        "columns": 1,
+        "first": [
+          [
+            "Rajasthan Royals"
+          ]
+        ]
+      },
+      "pred_rows": {
+        "count": 8,
+        "columns": 1,
+        "first": [
+          [
+            "Kings XI Punjab"
+          ],
+          [
+            "Kings XI Punjab"
+          ],
+          [
+            "Rajasthan Royals"
+          ],
+          [
+            "Mumbai Indians"
+          ],
+          [
+            "Delhi Daredevils"
+          ]
+        ]
+      }
+    },
+    {
+      "question_id": 773,
+      "db_id": "movie",
+      "question": "What is the runtime of the movie starred by Jackie Chan with a rating greater than 7?",
+      "evidence": "starred by Jackie Chan refers to Name = 'Jackie Chan'; rating greater than 7 refers to Rating > 7",
+      "SQL": "SELECT T1.Runtime FROM movie AS T1 INNER JOIN characters AS T2 ON T1.MovieID = T2.MovieID INNER JOIN actor AS T3 ON T3.ActorID = T2.ActorID WHERE T3.Name = 'Jackie Chan' AND T1.Rating > 7",
+      "difficulty": "level 3",
+      "sql": "SELECT m.`Runtime` FROM actor AS a INNER JOIN characters AS c ON a.`ActorID` = c.`ActorID` INNER JOIN movie AS m ON c.`MovieID` = m.`MovieID` WHERE a.`Name` = 'Jackie Chan' AND m.`Rating` > 7",
+      "steps": [
+        {
+          "node": "schema_selector",
+          "retry_count": 0,
+          "tables": [
+            "actor",
+            "characters",
+            "movie"
+          ]
+        },
+        {
+          "node": "sql_writer",
+          "sql_query": "SELECT m.`Runtime` FROM actor AS a INNER JOIN characters AS c ON a.`ActorID` = c.`ActorID` INNER JOIN movie AS m ON c.`MovieID` = m.`MovieID` WHERE a.`Name` = 'Jackie Chan' AND m.`Rating` > 7",
+          "sql_reasoning": "Join actor to characters to movie, filter Name = 'Jackie Chan' and Rating > 7, return Runtime.",
+          "sql_error": null,
+          "retry_count": 0,
+          "tables": [
+            "actor",
+            "characters",
+            "movie"
+          ]
+        },
+        {
+          "node": "executor",
+          "sql_query": "SELECT m.`Runtime` FROM actor AS a INNER JOIN characters AS c ON a.`ActorID` = c.`ActorID` INNER JOIN movie AS m ON c.`MovieID` = m.`MovieID` WHERE a.`Name` = 'Jackie Chan' AND m.`Rating` > 7",
+          "sql_reasoning": "Join actor to characters to movie, filter Name = 'Jackie Chan' and Rating > 7, return Runtime.",
+          "sql_error": null,
+          "retry_count": 0,
+          "sql_result": [
+            [
+              90
+            ],
+            [
+              91
+            ]
+          ],
+          "tables": [
+            "actor",
+            "characters",
+            "movie"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "step": "schema_selector",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587497-H3trHtGa7SDx9qIKR4QB",
+          "usage": {
+            "completion_tokens": 73,
+            "prompt_tokens": 720,
+            "total_tokens": 793,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 50,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 704,
+              "video_tokens": 0
+            },
+            "cost": 2.126e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 2.126e-05,
+              "upstream_inference_prompt_cost": 1.104e-05,
+              "upstream_inference_completions_cost": 1.022e-05
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "relevant_tables": [
+              "actor",
+              "movie"
+            ]
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        },
+        {
+          "step": "sql_writer",
+          "model": "zai-org/glm-5.3-flash",
+          "id": "8be626293c59e9427c318d35ed5b8060",
+          "usage": {
+            "completion_tokens": 104,
+            "prompt_tokens": 1798,
+            "total_tokens": 1902,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": 0,
+              "audio_tokens": 0,
+              "reasoning_tokens": 0,
+              "rejected_prediction_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "text_tokens": 0,
+              "image_tokens": 0,
+              "video_tokens": 0
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "reason": "Join actor to characters to movie, filter Name = 'Jackie Chan' and Rating > 7, return Runtime.",
+            "sql_code": "SELECT m.`Runtime` FROM actor AS a INNER JOIN characters AS c ON a.`ActorID` = c.`ActorID` INNER JOIN movie AS m ON c.`MovieID` = m.`MovieID` WHERE a.`Name` = 'Jackie Chan' AND m.`Rating` > 7"
+          },
+          "text": "",
+          "provider": "novita",
+          "host": "novita"
+        },
+        {
+          "step": "executor",
+          "model": "openai/gpt-oss-20b",
+          "id": "gen-1796587501-6KQmRG17vYQXZkrnFBs5",
+          "usage": {
+            "completion_tokens": 147,
+            "prompt_tokens": 1623,
+            "total_tokens": 1770,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": 0,
+              "reasoning_tokens": 84,
+              "rejected_prediction_tokens": null,
+              "image_tokens": 0
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 544,
+              "video_tokens": 0
+            },
+            "cost": 6.111e-05,
+            "is_byok": false,
+            "cost_details": {
+              "upstream_inference_cost": 6.111e-05,
+              "upstream_inference_prompt_cost": 4.053e-05,
+              "upstream_inference_completions_cost": 2.058e-05
+            }
+          },
+          "tool_call": true,
+          "answer": {
+            "is_valid": true,
+            "failure_type": "none",
+            "reason": "The query correctly joins the actor, characters, and movie tables, applies the filters for Jackie Chan and rating > 7, and returns only the movie runtime as requested."
+          },
+          "text": "",
+          "provider": "openrouter",
+          "host": "DeepInfra"
+        }
+      ],
+      "ex": 1,
+      "gold_rows": {
+        "count": 2,
+        "columns": 1,
+        "first": [
+          [
+            90
+          ],
+          [
+            91
+          ]
+        ]
+      },
+      "pred_rows": {
+        "count": 2,
+        "columns": 1,
+        "first": [
+          [
+            90
+          ],
+          [
+            91
+          ]
+        ]
+      }
+    }
+  ]
+}
