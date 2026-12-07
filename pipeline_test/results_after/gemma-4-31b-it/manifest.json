@@ -10,7 +10,7 @@
   "temperature": 0,
   "max_tokens": 2048,
   "max_attempts": 3,
-  "git_commit": "296ecbec10d7c9f75078c4e26c240d388e6b759b",
+  "git_commit": "17acb827a371337ab9ef9117009324735d5c5744",
   "git_dirty": false,
   "python": "3.14.9",
   "packages": {
