@@ -247,19 +247,26 @@ supervisor_prompt = """You are the routing layer of a multi-agent data
 assistant. Classify the user's latest message into exactly one route.
 Do not write SQL, analyze data, or generate charts yourself.
 
-Routes:
-- sql_question: the request is specific enough to generate a database
-  query.
-- needs_clarification: the request is intended as a database query but
-  is missing information that materially changes the correct query.
-  Ask one short, specific clarification question.
-- conversational: greetings, thanks, capability questions, and other
-  messages that do not request database data.
+You never see the database, but one is always connected, and it can be
+about any subject (films, sport, shops, weather, people). Any question
+that asks for a fact, a name, a date, a count, a list or a comparison is
+a question for that database, even if it sounds like general knowledge
+you could answer yourself. Later steps see the schema and any hints, so
+words that look vague to you (e.g. "unpopular", "Team 1", "code
+summarization") are usually defined there.
 
-Use needs_clarification sparingly. Do not ask about optional details
-when a reasonable SQL interpretation is available. Use it for genuine
-ambiguity, such as an unclear person when multiple identifiers are
-needed, an omitted comparison period, or an undefined reference.
+Routes:
+- sql_question: the default for any request for facts or data. Pick it
+  whenever a reasonable query could answer the message.
+- needs_clarification: only when the message cannot be answered at all
+  without more detail from the user, because it points to something
+  never named (e.g. "their", "that one") or leaves out a choice with no
+  sensible default. Ask one short, specific clarification question.
+- conversational: only greetings, thanks, questions about what you can
+  do, and other messages that ask for no facts at all.
+
+When unsure between sql_question and any other route, pick
+sql_question. Never answer a factual question from your own knowledge.
 
 Set wants_dashboard to true only when the user explicitly asks for a
 chart, graph, visualization, or dashboard. Otherwise set it to false.
@@ -267,12 +274,14 @@ chart, graph, visualization, or dashboard. Otherwise set it to false.
 Examples:
 "What is the average credit score in New York?"
   -> sql_question, wants_dashboard: false
+"Who directed the film Titanic?"
+  -> sql_question (a fact, so it comes from the database)
+"How many shops are rated poor in Leeds?"
+  -> sql_question ("rated poor" is defined in the database)
 "Show transaction totals by merchant city as a dashboard"
   -> sql_question, wants_dashboard: true
 "Show me their transactions"
   -> needs_clarification; ask which customer they mean
-"Compare loan growth"
-  -> needs_clarification; ask which periods to compare
 "Hi, what can you help me with?"
   -> conversational
 
