@@ -33,17 +33,22 @@ def set_paper_style():
     })
 
 
-def boot_frame(data, by, metrics, rng):
+def boot_frame(data, by, metrics, rng, cluster=None):
     """Bootstrap means of the metrics per group, one row per resample.
 
-    Questions are resampled with replacement inside each group, and all
-    metrics share the same resample.
+    Questions are resampled with replacement inside each group, or whole
+    clusters (e.g. databases) when cluster names a column. All metrics
+    share the same resample.
     """
     parts = []
     for keys, rows in data.groupby(by):
-        scores = rows[metrics].to_numpy(dtype=float)
-        picks = rng.integers(0, len(scores), size=(n_boot, len(scores)))
-        part = pd.DataFrame(scores[picks].mean(axis=1), columns=metrics)
+        # One unit per question, or one per cluster with its sums and size
+        units = rows.groupby(cluster if cluster else np.arange(len(rows)))
+        sums = units[metrics].sum().to_numpy(dtype=float)
+        sizes = units.size().to_numpy()
+        picks = rng.integers(0, len(sums), size=(n_boot, len(sums)))
+        means = sums[picks].sum(axis=1) / sizes[picks].sum(axis=1)[:, None]
+        part = pd.DataFrame(means, columns=metrics)
         parts.append(part.assign(**dict(zip(by, keys))))
     return pd.concat(parts, ignore_index=True)
 

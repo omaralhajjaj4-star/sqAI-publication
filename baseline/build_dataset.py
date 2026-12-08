@@ -34,7 +34,9 @@ columns = [
     "ex", "ex_first", "outcome", "soft_f1", "soft_f1_first",
     "route", "attempts", "retries", "last_error",
     "gold_row_count", "pred_row_count", "first_row_count",
-    "calls", "input_tokens", "output_tokens", "seconds",
+    "calls", "input_tokens", "output_tokens",
+    "supervisor_tokens", "selector_tokens", "writer_tokens",
+    "validator_tokens", "seconds",
     "condition",
     "tables", "question", "evidence", "gold_sql", "first_sql", "final_sql",
     "gold_rows", "pred_rows",
@@ -43,6 +45,12 @@ columns = [
 # What happened between the first try and the final answer.
 outcomes = {(1, 1): "right_first", (0, 1): "recovered",
             (1, 0): "lost", (0, 0): "wrong_throughout"}
+
+# The agent behind each logged step, for the tokens-per-agent columns.
+agents = {"supervisor": "supervisor", "schema_selector": "selector",
+          "sql_writer": "writer", "executor": "validator"}
+# Dev labels its difficulty in words; the train splits use "level 1" to 3.
+dev_levels = {"simple": 1, "moderate": 2, "challenging": 3}
 
 
 def fetch_rows(sql: str, db_id: str) -> list[tuple] | None:
@@ -93,7 +101,8 @@ def build_rows(model: str, questions: dict) -> list[dict]:
             "model": model,
             "question_id": row["question_id"],
             "db_id": row["db_id"],
-            "level": int(row["difficulty"].split()[-1]),
+            "level": (dev_levels.get(row["difficulty"])
+                      or int(row["difficulty"].split()[-1])),
             "ex": score,
             "ex_first": score_first,
             "outcome": outcomes[(score_first, score)],
@@ -113,6 +122,12 @@ def build_rows(model: str, questions: dict) -> list[dict]:
             "input_tokens": sum(u.get("prompt_tokens", 0) for u in usage),
             "output_tokens": sum(u.get("completion_tokens", 0)
                                  for u in usage),
+            # Input plus output tokens of each agent, summed over its calls.
+            **{f"{agent}_tokens": sum(
+                u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
+                for c, u in zip(calls, usage)
+                if agents.get(c["step"]) == agent)
+               for agent in agents.values()},
             "seconds": row["seconds"],
             "condition": manifest["condition"],
             "tables": json.dumps(row["tables"]),
