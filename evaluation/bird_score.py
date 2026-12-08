@@ -8,7 +8,7 @@ import stat
 from collections import defaultdict
 from multiprocessing import Pool
 
-from evaluation.bird_data import load_split, read_json
+from evaluation.bird_data import check_complete, load_split, read_json
 from evaluation.official.evaluation import execute_model
 from sqai.database import db_path, query_timeout_s
 
@@ -84,8 +84,11 @@ def main():
     with open(log_path) as f:
         rows = sorted((json.loads(line) for line in f),
                       key=lambda r: r["question_id"])
-    split = read_json(os.path.join(args.run, "manifest.json"))["split"]
-    gold = {q["question_id"]: q["SQL"] for q in load_split(split)}
+    manifest = read_json(os.path.join(args.run, "manifest.json"))
+    questions = load_split(manifest["split"], manifest.get("limit"))
+    # A missing row would quietly score over fewer questions.
+    check_complete(rows, questions)
+    gold = {q["question_id"]: q["SQL"] for q in questions}
     # Score the final SQL, and the writer's first try (the no-retry score).
     final = execution_accuracy(rows, gold, "sql")
     first = execution_accuracy(rows, gold, "first_sql")

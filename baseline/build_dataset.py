@@ -13,7 +13,7 @@ import sqlite3
 import sys
 from collections import Counter, defaultdict
 
-from evaluation.bird_data import load_split
+from evaluation.bird_data import check_complete, load_split
 from evaluation.bird_score import execution_accuracy
 from evaluation.official.soft_f1 import calculate_f1_score
 from sqai.database import run_query
@@ -71,6 +71,8 @@ def build_rows(model: str, questions: dict) -> list[dict]:
     with open(os.path.join(out, "log.jsonl")) as f:
         log = sorted((json.loads(line) for line in f),
                      key=lambda r: r["question_id"])
+    # A missing row would quietly score over fewer questions.
+    check_complete(log, list(questions.values()))
     gold = {qid: q["SQL"] for qid, q in questions.items()}
 
     # EX comes from BIRD's own scorer, for the final and the first SQL.

@@ -3,6 +3,7 @@
 
 import json
 import os
+import random
 
 dev_json = "data/bird/dev_20240627/dev.json"
 train_json = "data/bird/train/train.json"
@@ -30,6 +31,10 @@ split_files = {
     "pipeline_test": [train_json, pipeline_test_json],
 }
 
+# How many questions each split must have, so a short file stops the run.
+split_sizes = {"dev": 1534, "ablation": 300, "tune": 195, "heldout": 100,
+               "baseline": 50, "selector_test": 50, "pipeline_test": 50}
+
 # Which script makes each file, so a missing file can say how to get it.
 makers = {
     dev_json: "data_prep.fetch_bird_dev",
@@ -52,7 +57,7 @@ def read_json(path: str):
         return json.load(f)
 
 
-def load_split(split: str) -> list[dict]:
+def load_split(split: str, limit: int | None = None) -> list[dict]:
     """Return every question in a split, sorted by question_id."""
     if split == "dev":
         questions = read_json(dev_json)
@@ -85,4 +90,20 @@ def load_split(split: str) -> list[dict]:
             })
     else:
         raise ValueError(f"Unknown split '{split}'")
-    return sorted(questions, key=lambda q: q["question_id"])
+    if len(questions) != split_sizes[split]:
+        raise SystemExit(f"{split} has {len(questions)} questions, expected "
+                         f"{split_sizes[split]}; rebuild its data files.")
+    questions.sort(key=lambda q: q["question_id"])
+    # Same random pick every time, spread over several databases.
+    return random.Random(42).sample(questions, limit) if limit else questions
+
+
+def check_complete(rows: list[dict], questions: list[dict]):
+    """Stop unless the log has exactly one row for every question."""
+    ids = sorted(r["question_id"] for r in rows)
+    wanted = sorted(q["question_id"] for q in questions)
+    if ids != wanted:
+        missing = sorted(set(wanted) - set(ids))
+        raise SystemExit(f"The log has {len(ids)} rows for {len(wanted)} "
+                         f"questions (missing: {missing[:10]}); run the same "
+                         "command again until none are left.")

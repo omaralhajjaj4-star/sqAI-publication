@@ -6,11 +6,11 @@ import hashlib
 import json
 import os
 import platform
-import random
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from importlib.metadata import version
+from datetime import datetime, timezone
+from importlib.metadata import distributions
 from pathlib import Path
 
 import openai
@@ -20,14 +20,12 @@ from evaluation.bird_baseline import zero_shot
 from evaluation.bird_data import load_split, split_files
 from evaluation.call_log import CallLog, add_hosts
 from sqai.graph import sql_graph
-from sqai.llm import max_tokens, models, read_setting, temperature
+from sqai.llm import (max_tokens, models, providers, read_setting,
+                      temperature)
 from sqai.state import max_attempts
 
 results_dir = "evaluation/results"
 conditions = ("full", "zero_shot", "no_validator")
-# Library versions saved with every run so it can be rebuilt later.
-packages = ("langchain", "langchain-core", "langchain-openai",
-            "langchain-community", "langgraph", "openai", "SQLAlchemy")
 # These errors (bad key, no credit, unknown model) would hit every
 # question, so the run stops instead of carrying on.
 fatal_status = {401, 402, 403, 404}
@@ -93,6 +91,24 @@ def git(*args: str) -> str:
                           text=True).stdout.strip()
 
 
+def run_info(split: str) -> dict:
+    """Everything a run needs to be rebuilt: models, date, data, libraries."""
+    roles = {**models, "router": read_setting("SQAI_ROUTER_MODEL")}
+    return {
+        "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "models": roles,
+        # Host pin, precision and thinking settings sent with each call.
+        "provider_settings": {role: providers[setting.split(":")[0]][2]
+                              for role, setting in roles.items()},
+        "files_sha256": {p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+                         for p in split_files[split]},
+        "python": platform.python_version(),
+        # Every installed library, so the run can be rebuilt exactly.
+        "packages": dict(sorted((d.metadata["Name"], d.version)
+                                for d in distributions())),
+    }
+
+
 def main():
     """Run every question not answered yet and save the results."""
     parser = argparse.ArgumentParser(
@@ -118,18 +134,14 @@ def main():
         "split": args.split,
         "condition": args.condition,
         "limit": args.limit,
-        "models": {**models, "router": read_setting("SQAI_ROUTER_MODEL")},
         "temperature": temperature,
         "max_tokens": max_tokens,
         "max_attempts": max_attempts,
-        "files_sha256": {p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
-                         for p in split_files[args.split]},
         "git_commit": git("rev-parse", "HEAD"),
         # True if the code had changes that were not committed yet.
         "git_dirty": bool(git("status", "--porcelain", "--", "sqai",
                               "evaluation/*.py")),
-        "python": platform.python_version(),
-        "packages": {p: version(p) for p in packages},
+        **run_info(args.split),
     }
     manifest_path = os.path.join(out, "manifest.json")
     if os.path.exists(manifest_path):
@@ -149,10 +161,7 @@ def main():
     if os.path.exists(log_path):
         with open(log_path) as f:
             done = {json.loads(line)["question_id"] for line in f}
-    questions = load_split(args.split)
-    if args.limit:
-        # Same random pick every time, spread over several databases.
-        questions = random.Random(42).sample(questions, args.limit)
+    questions = load_split(args.split, args.limit)
     todo = [q for q in questions if q["question_id"] not in done]
     print(f"{out}: {len(done)} done, {len(todo)} to run")
 

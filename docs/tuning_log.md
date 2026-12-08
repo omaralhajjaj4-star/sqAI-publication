@@ -277,6 +277,12 @@ so it now filters, sorts by review and keeps one row. It still gives
 'the house' on the database. No held-out or test question was used to
 write the rule or the example.
 
+**Not tested on their own.** S9 and S10 have no before/after run on any
+set; the final configuration was only checked as one condition on the
+held-out set (S11). The paper must not claim they help. The evidence
+for the validator and the retry comes from the dev ablation (without
+validator, without retry).
+
 The writer prompt goes from 1,272 to 1,298 tokens (o200k_base, before
 the schema is filled in).
 
@@ -344,8 +350,21 @@ per cell) and kept for the dev run.
 
 ## Frozen configuration
 
+Facts read from the repo; the date and the freeze commit are left for
+the day the freeze is made.
+
 - Date frozen:
-- Git commit:
-- Models:
-- Final tune EX (/197):
-- Final held-out EX (/100):
+- Git commit: to be set at the freeze. The held-out run used 3a549d0,
+  and `sqai/` has not changed since.
+- Models (BIRD graph: supervisor, writer, validator; no selector):
+  supervisor and validator `openai/gpt-oss-20b` on DeepInfra (bf16, low
+  reasoning, no fallback hosts). Writers, thinking off, temperature 0,
+  `max_tokens` 2048, `max_attempts` 3: `deepseek-flash` (DeepSeek),
+  `zai-org/glm-5.3-flash` and `qwen/qwen3.8-flash` (Novita),
+  `google/gemma-4-31b-it` (DeepInfra, fp8, no fallback hosts).
+- Libraries: pinned in `requirements.txt`. Each run's manifest saves the
+  date, the Python version and every installed library.
+- Final tune EX (/197): not recorded in the repo.
+- Final held-out EX (/100): deepseek-flash 85, gemma-4-31b-it 86,
+  glm-5.3-flash 79, qwen3.8-flash 86 (from
+  `heldout_test/results/heldout_dataset.csv`).

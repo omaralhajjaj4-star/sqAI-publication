@@ -19,6 +19,7 @@ data/*
 !data/bird_tune_set.json
 !data/bird_heldout_set.json
 !data/bird_prompt_examples.json
+!data/bird_ablation_set.json
 
 # OS and Office noise
 .DS_Store

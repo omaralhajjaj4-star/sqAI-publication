@@ -10,22 +10,20 @@
 
 import json
 import os
-import platform
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from importlib.metadata import version
 
 import openai
 from langchain_core.messages import HumanMessage
 
 from baseline.run_baseline import workers, writers
 from evaluation.bird_data import load_split
-from evaluation.bird_run import fatal_status, git, packages
+from evaluation.bird_run import fatal_status, git, run_info
 from evaluation.call_log import CallLog, add_hosts
 from sqai.chat_graph import chat_graph
-from sqai.llm import max_tokens, models, read_setting, temperature
+from sqai.llm import max_tokens, models, temperature
 from sqai.state import max_attempts
 
 # With --no-selector the writer sees every table of the database; without
@@ -110,7 +108,6 @@ def run_writer():
     settings = {
         "split": split,
         "condition": condition,
-        "models": {**models, "router": read_setting("SQAI_ROUTER_MODEL")},
         "temperature": temperature,
         "max_tokens": max_tokens,
         "max_attempts": max_attempts,
@@ -118,8 +115,7 @@ def run_writer():
         # True if the code had changes that were not committed yet.
         "git_dirty": bool(git("status", "--porcelain", "--", "sqai",
                               "evaluation/*.py", "selector_test/*.py")),
-        "python": platform.python_version(),
-        "packages": {p: version(p) for p in packages},
+        **run_info(split),
     }
     manifest_path = os.path.join(out, "manifest.json")
     if os.path.exists(manifest_path):
