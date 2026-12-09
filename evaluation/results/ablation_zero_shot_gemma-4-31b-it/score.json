@@ -1,0 +1,1551 @@
+{
+  "final": {
+    "moderate": {
+      "n": 89,
+      "ex": 58.43
+    },
+    "total": {
+      "n": 300,
+      "ex": 66.33
+    },
+    "simple": {
+      "n": 182,
+      "ex": 73.08
+    },
+    "challenging": {
+      "n": 29,
+      "ex": 48.28
+    }
+  },
+  "first_attempt": {
+    "moderate": {
+      "n": 89,
+      "ex": 58.43
+    },
+    "total": {
+      "n": 300,
+      "ex": 66.33
+    },
+    "simple": {
+      "n": 182,
+      "ex": 73.08
+    },
+    "challenging": {
+      "n": 29,
+      "ex": 48.28
+    }
+  },
+  "usage_per_question": {
+    "sql_writer": {
+      "calls": 1.0,
+      "errors": 0.0,
+      "no_tool_call": 0.0,
+      "input": 4094.8,
+      "output": 171.83,
+      "reasoning": 0.0,
+      "openrouter_usd": 0.000888
+    }
+  },
+  "per_question": [
+    {
+      "question_id": 1,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 2,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 3,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 7,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 8,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 24,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 27,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 28,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 31,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 46,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 57,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 60,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 69,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 72,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 75,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 77,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 78,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 88,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 90,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 99,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 103,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 112,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 118,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 120,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 128,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 130,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 140,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 146,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 147,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 153,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 156,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 161,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 163,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 165,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 173,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 175,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 178,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 179,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 196,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 204,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 210,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 212,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 214,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 216,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 217,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 219,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 220,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 234,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 235,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 242,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 251,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 261,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 262,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 283,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 284,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 287,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 299,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 308,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 315,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 319,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 320,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 322,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 323,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 326,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 328,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 331,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 340,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 345,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 357,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 358,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 359,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 366,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 367,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 375,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 383,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 392,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 393,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 394,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 398,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 407,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 409,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 410,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 414,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 431,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 440,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 442,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 456,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 466,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 470,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 482,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 483,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 484,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 495,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 497,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 499,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 505,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 507,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 510,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 515,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 516,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 519,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 524,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 528,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 542,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 549,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 550,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 552,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 557,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 558,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 565,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 566,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 579,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 582,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 590,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 591,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 596,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 602,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 603,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 613,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 617,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 620,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 621,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 634,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 635,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 642,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 644,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 645,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 646,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 648,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 649,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 652,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 673,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 683,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 689,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 692,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 696,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 702,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 703,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 704,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 714,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 717,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 720,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 722,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 728,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 729,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 731,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 734,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 760,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 763,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 764,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 767,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 772,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 782,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 783,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 784,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 790,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 814,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 818,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 824,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 830,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 832,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 837,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 839,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 842,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 843,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 846,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 847,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 861,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 870,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 871,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 873,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 876,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 881,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 894,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 900,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 905,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 906,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 913,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 928,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 929,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 932,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 934,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 937,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 945,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 952,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 953,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 955,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 958,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 959,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 961,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 963,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 984,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1000,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1006,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1008,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1010,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1013,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1014,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1018,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1024,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1033,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1039,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1042,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1046,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1047,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1050,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1062,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1064,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1066,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1068,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1073,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1078,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1079,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1081,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1084,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1087,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1098,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1104,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1106,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1114,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1122,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1124,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1132,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1137,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1146,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1157,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1166,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1169,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1174,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1181,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1189,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1190,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1205,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1209,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1214,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1215,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1222,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1230,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1236,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1246,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1247,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1258,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1262,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1263,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1269,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1272,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1283,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1284,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1288,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1291,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1294,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1298,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1299,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1300,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1301,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1303,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1304,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1322,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1324,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1326,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1337,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1339,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1345,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1349,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1353,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1359,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1361,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1376,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1386,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1388,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1396,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1399,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1410,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1411,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1412,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1413,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1420,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1427,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1435,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1436,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1444,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1447,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1452,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1456,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1459,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1463,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1465,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1466,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1477,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1478,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1482,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1483,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1490,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1494,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1495,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1498,
+      "ex": 0,
+      "ex_first": 0
+    },
+    {
+      "question_id": 1502,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1508,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1509,
+      "ex": 1,
+      "ex_first": 1
+    },
+    {
+      "question_id": 1521,
+      "ex": 1,
+      "ex_first": 1
+    }
+  ]
+}
