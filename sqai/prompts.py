@@ -562,3 +562,16 @@ fig1 = px.bar(df, x="product_category", y="revenue",
 fig2 = px.line(df, x="order_date", y="revenue", title="Revenue Over Time")
 fig3 = px.histogram(df, x="order_amount", nbins=20,
                     title="Order Amount Distribution")"""
+
+# Added after the writer prompt for the ReAct ablation only; the writer
+# prompt itself stays exactly as the pipeline uses it.
+react_tools_prompt = """Tools (this replaces "Do not run it" above):
+you may look at the database and test queries before you answer.
+- list_tables: the names of every table.
+- describe_table: one table's columns and 3 sample rows.
+- run_sql: run a read-only SELECT and see its first rows.
+You have at most {max_tool_calls} tool calls in total. Use them only
+when they help. When you are sure of the query, give your answer by
+calling SQLWriterOutput with reason and sql_code, as in the examples.
+If you run out of tool calls without calling SQLWriterOutput, the
+question counts as unanswered."""

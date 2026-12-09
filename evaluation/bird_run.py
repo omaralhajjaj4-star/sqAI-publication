@@ -18,6 +18,7 @@ from langchain_core.messages import HumanMessage
 
 from evaluation.bird_baseline import zero_shot
 from evaluation.bird_data import load_split, split_files
+from evaluation.bird_react import max_tool_calls, react
 from evaluation.call_log import CallLog, add_hosts
 from sqai.graph import sql_graph
 from sqai.llm import (max_tokens, models, providers, read_setting,
@@ -25,7 +26,7 @@ from sqai.llm import (max_tokens, models, providers, read_setting,
 from sqai.state import max_attempts
 
 results_dir = "evaluation/results"
-conditions = ("full", "zero_shot", "no_validator")
+conditions = ("full", "zero_shot", "no_validator", "react")
 # These errors (bad key, no credit, unknown model) would hit every
 # question, so the run stops instead of carrying on.
 fatal_status = {401, 402, 403, 404}
@@ -39,6 +40,10 @@ def answer(item: dict, condition: str) -> dict:
     if condition == "zero_shot":
         sql = zero_shot(item, config)
         fields = {"first_sql": sql, "sql": sql, "attempts": 1, "retries": 0}
+    elif condition == "react":
+        result = react(item, config)
+        fields = {"first_sql": result["sql"], "attempts": 1, "retries": 0,
+                  **result}
     else:
         # The supervisor reads the question as a chat message, like in the app.
         state = {
@@ -137,6 +142,7 @@ def main():
         "temperature": temperature,
         "max_tokens": max_tokens,
         "max_attempts": max_attempts,
+        "max_tool_calls": max_tool_calls,
         "git_commit": git("rev-parse", "HEAD"),
         # True if the code had changes that were not committed yet.
         "git_dirty": bool(git("status", "--porcelain", "--", "sqai",
