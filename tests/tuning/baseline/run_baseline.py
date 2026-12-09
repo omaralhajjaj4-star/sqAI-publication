@@ -2,10 +2,10 @@
 # writer and validator/executor (EDA and the dashboard are left out) and
 # logs one row per question, once for each of the four writers. This makes
 # real model calls, so it costs money; finished writers are skipped.
-# Run from the repo root: python -m baseline.run_baseline
-# Then build the analysis table: python -m baseline.build_dataset
+# Run from the repo root: python -m tests.tuning.baseline.run_baseline
+# Then build the analysis table: python -m tests.tuning.baseline.build_dataset
 # Add --no-supervisor to send every question straight to the schema
-# selector; those runs go to baseline/results_no_supervisor instead.
+# selector; those runs go to results/tuning/baseline_no_supervisor instead.
 
 
 import json
@@ -28,11 +28,11 @@ from sqai.state import max_attempts
 # stays as before; each condition keeps its own results folder.
 no_supervisor = "--no-supervisor" in sys.argv
 if no_supervisor:
-    results_dir = "baseline/results_no_supervisor"
+    results_dir = "results/tuning/baseline_no_supervisor"
     condition = "no_supervisor"
     graph = sql_graph
 else:
-    results_dir = "baseline/results"
+    results_dir = "results/tuning/baseline"
     condition = "supervisor_to_executor"
     graph = chat_graph
 workers = 4
@@ -117,7 +117,8 @@ def run_writer():
         "git_commit": git("rev-parse", "HEAD"),
         # True if the code had changes that were not committed yet.
         "git_dirty": bool(git("status", "--porcelain", "--", "sqai",
-                              "evaluation/*.py", "baseline/*.py")),
+                              "evaluation/*.py",
+                              "tests/tuning/baseline/*.py")),
         **run_info("baseline"),
     }
     manifest_path = os.path.join(out, "manifest.json")
@@ -164,7 +165,7 @@ def main():
         return
     for writer_model in writers:
         result = subprocess.run(
-            [sys.executable, "-m", "baseline.run_baseline", "one",
+            [sys.executable, "-m", "tests.tuning.baseline.run_baseline", "one",
              *sys.argv[1:]],
             env={**os.environ, "SQAI_WRITER_MODEL": writer_model})
         # One writer failing (e.g. no credit) should not stop the others.

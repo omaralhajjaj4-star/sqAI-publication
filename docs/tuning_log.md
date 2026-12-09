@@ -1,5 +1,13 @@
 # Tuning log (BIRD train tuning set)
 
+> Layout note (2026-12-09): the repo was reorganised after this log was
+> written, so the paths below are the old ones. `baseline/`,
+> `selector_test/` and `pipeline_test/` are now under `tests/tuning/`,
+> `dev_test/` and `heldout_test/` under `tests/final/`. Their question
+> sets are in `data/`, their notebooks in `notebooks/`, figures in
+> `figures/` and results in `results/` (`results/tuning/`,
+> `results/final/`, `results/ablation/`), as listed in the README.
+
 Every prompt or model change made before the BIRD dev run goes here, so
 the paper can report exactly how sqAI was tuned and show that dev was
 never used for it.

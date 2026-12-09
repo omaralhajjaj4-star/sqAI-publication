@@ -1,6 +1,6 @@
 # Picks a fresh 50 of the tune questions for the selector test: none of the
 # 50 baseline questions, with the same database and level mix as them.
-# Run from the repo root: python -m selector_test.sample_selector_set
+# Run from the repo root: python -m tests.tuning.selector.sample_selector_set
 
 
 import json
@@ -12,12 +12,12 @@ from data_prep.tuning_config import seed
 
 # Input: the 197 tune questions and the 50 already used for the baseline.
 tune_path = Path("data/bird_tune_set.json")
-baseline_path = Path("baseline/bird_baseline_set.json")
+baseline_path = Path("data/bird_baseline_set.json")
 # Questions that must never be in the new set, to check against at the end.
 examples_path = Path("data/bird_prompt_examples.json")
 heldout_path = Path("data/bird_heldout_set.json")
 # Output: the 50 picked for the selector test.
-selector_path = Path("selector_test/bird_selector_test_set.json")
+selector_path = Path("data/bird_selector_test_set.json")
 
 
 def main():

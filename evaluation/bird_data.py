@@ -10,9 +10,9 @@ train_json = "data/bird/train/train.json"
 ablation_json = "data/bird_ablation_set.json"
 tune_json = "data/bird_tune_set.json"
 heldout_json = "data/bird_heldout_set.json"
-baseline_json = "baseline/bird_baseline_set.json"
-selector_test_json = "selector_test/bird_selector_test_set.json"
-pipeline_test_json = "pipeline_test/bird_pipeline_test_set.json"
+baseline_json = "data/bird_baseline_set.json"
+selector_test_json = "data/bird_selector_test_set.json"
+pipeline_test_json = "data/bird_pipeline_test_set.json"
 
 # dev: all 1,534 dev questions. ablation: the fixed 300 dev questions.
 # tune: 195 train questions to tune prompts on. heldout: 100 train
@@ -42,9 +42,9 @@ makers = {
     ablation_json: "data_prep.sample_ablation_set",
     tune_json: "data_prep.sample_tuning_set",
     heldout_json: "data_prep.sample_tuning_set",
-    baseline_json: "baseline.sample_baseline_set",
-    selector_test_json: "selector_test.sample_selector_set",
-    pipeline_test_json: "pipeline_test.sample_pipeline_set",
+    baseline_json: "tests.tuning.baseline.sample_baseline_set",
+    selector_test_json: "tests.tuning.selector.sample_selector_set",
+    pipeline_test_json: "tests.tuning.pipeline.sample_pipeline_set",
 }
 
 

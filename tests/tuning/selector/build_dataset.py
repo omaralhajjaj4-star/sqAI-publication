@@ -2,8 +2,8 @@
 # columns as the baseline table, plus the tables the gold SQL uses, how many
 # of them the selector chose, and how many tables the writer saw.
 # No model calls, so it is free to re-run. Run from the repo root:
-# python -m selector_test.build_dataset
-# python -m selector_test.build_dataset --no-selector
+# python -m tests.tuning.selector.build_dataset
+# python -m tests.tuning.selector.build_dataset --no-selector
 
 
 import csv
@@ -13,13 +13,13 @@ import re
 import sys
 from statistics import mean
 
-import baseline.build_dataset as baseline_table
+import tests.tuning.baseline.build_dataset as baseline_table
 from evaluation.bird_data import load_split
 from sqai.database import get_db
 
 # Same folders and names as the runner uses.
 condition = "no_selector" if "--no-selector" in sys.argv else "inclusive"
-results_dir = f"selector_test/results_{condition}"
+results_dir = f"results/tuning/selector_{condition}"
 dataset_path = os.path.join(results_dir, f"{condition}_dataset.csv")
 # The baseline's build_rows reads its folder from this module setting.
 baseline_table.results_dir = results_dir

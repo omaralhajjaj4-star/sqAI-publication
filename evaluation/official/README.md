@@ -22,5 +22,5 @@ Soft F1 gives partial credit: it compares the predicted and gold results
 cell by cell, row by row, ignoring column order, and returns an F1 score
 from 0 to 1. The BIRD authors describe it as a beta metric made for
 Mini-Dev; here it is used on train questions as the partial-credit
-companion to EX. `baseline/build_dataset.py` scores a failed query as 0,
+companion to EX. `tests/tuning/baseline/build_dataset.py` scores a failed query as 0,
 as the official script does.

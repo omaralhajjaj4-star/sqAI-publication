@@ -2,7 +2,7 @@
 # baseline 50 or the selector test 50, with the same level mix as them
 # (13 / 22 / 15). The S5 and S6 prompt rules were written from failures on
 # the selector test set, so they are checked on questions they never saw.
-# Run from the repo root: python -m pipeline_test.sample_pipeline_set
+# Run from the repo root: python -m tests.tuning.pipeline.sample_pipeline_set
 
 
 import json
@@ -14,13 +14,13 @@ from data_prep.tuning_config import seed
 
 # Input: the 195 tune questions and the two sets already used.
 tune_path = Path("data/bird_tune_set.json")
-used_paths = [Path("baseline/bird_baseline_set.json"),
-              Path("selector_test/bird_selector_test_set.json")]
+used_paths = [Path("data/bird_baseline_set.json"),
+              Path("data/bird_selector_test_set.json")]
 # Questions that must never be in the new set, to check against at the end.
 other_paths = used_paths + [Path("data/bird_prompt_examples.json"),
                             Path("data/bird_heldout_set.json")]
 # Output: the 50 picked for the pipeline test.
-pipeline_path = Path("pipeline_test/bird_pipeline_test_set.json")
+pipeline_path = Path("data/bird_pipeline_test_set.json")
 
 
 def main():

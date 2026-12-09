@@ -1,5 +1,5 @@
 # Scores a run with BIRD's official execution accuracy (EX), e.g.
-# python -m evaluation.bird_score evaluation/results/<run>  or  --gold <split>
+# python -m evaluation.bird_score results/ablation/<run>  or  --gold <split>
 
 import argparse
 import json
@@ -12,7 +12,7 @@ from evaluation.bird_data import check_complete, load_split, read_json
 from evaluation.official.evaluation import execute_model
 from sqai.database import db_path, query_timeout_s
 
-results_dir = "evaluation/results"
+results_dir = "results"
 # One query at a time, like the official script: running several at once
 # slows them all down and pushes slow gold queries past the time limit.
 score_workers = 1

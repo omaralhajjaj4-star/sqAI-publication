@@ -1,22 +1,22 @@
 # Turns one pipeline test condition into a table to analyse, with the same
 # columns as the baseline table. No model calls, so it is free to re-run.
 # Run from the repo root:
-# python -m pipeline_test.build_dataset before
-# python -m pipeline_test.build_dataset after
+# python -m tests.tuning.pipeline.build_dataset before
+# python -m tests.tuning.pipeline.build_dataset after
 
 
 import csv
 import os
 import sys
 
-import baseline.build_dataset as baseline_table
+import tests.tuning.baseline.build_dataset as baseline_table
 from evaluation.bird_data import load_split
 
 # Same split, folders and names as the runner uses; the held-out builder
 # changes these before it calls main.
 split = "pipeline_test"
 condition = "before" if "before" in sys.argv else "after"
-results_dir = f"pipeline_test/results_{condition}"
+results_dir = f"results/tuning/pipeline_{condition}"
 dataset_path = os.path.join(results_dir, f"{condition}_dataset.csv")
 # The baseline's build_rows reads its folder from this module setting.
 baseline_table.results_dir = results_dir

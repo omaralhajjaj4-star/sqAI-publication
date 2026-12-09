@@ -6,9 +6,9 @@
 # before: the sqai code of a9ef403 (S4), with the old validator and writer
 # prompts. after: the sqai code as it is now (S5 validator, S6 writer).
 # Run from the repo root, once per condition:
-# python -m pipeline_test.run_pipeline_test before
-# python -m pipeline_test.run_pipeline_test after
-# Then build each table with pipeline_test.build_dataset.
+# python -m tests.tuning.pipeline.run_pipeline_test before
+# python -m tests.tuning.pipeline.run_pipeline_test after
+# Then build each table with tests.tuning.pipeline.build_dataset.
 
 
 import io
@@ -18,21 +18,21 @@ import sys
 import tarfile
 from pathlib import Path
 
-import selector_test.run_selector_test as runner
+import tests.tuning.selector.run_selector_test as runner
 import sqai
-from baseline.run_baseline import writers
+from tests.tuning.baseline.run_baseline import writers
 from evaluation.bird_data import load_split
 
 condition = "before" if "before" in sys.argv else "after"
 # The before run loads sqai from a copy of this commit instead of the repo.
 before_commit = "a9ef403"
-before_dir = Path("pipeline_test/before_code").resolve()
+before_dir = Path("tests/tuning/pipeline/before_code").resolve()
 
 # The selector test runner reads these module settings when it runs.
 runner.use_selector = False
 runner.condition = condition
 runner.split = "pipeline_test"
-runner.results_dir = f"pipeline_test/results_{condition}"
+runner.results_dir = f"results/tuning/pipeline_{condition}"
 
 
 def main():
@@ -67,8 +67,9 @@ def main():
           "finished questions are skipped).")
     for writer_model in writers:
         result = subprocess.run(
-            [sys.executable, "-m", "pipeline_test.run_pipeline_test", "one",
-             condition], env={**env, "SQAI_WRITER_MODEL": writer_model})
+            [sys.executable, "-m",
+             "tests.tuning.pipeline.run_pipeline_test", "one", condition],
+            env={**env, "SQAI_WRITER_MODEL": writer_model})
         # One writer failing (e.g. no credit) should not stop the others.
         if result.returncode:
             print(f"{writer_model} stopped early; run again to finish it.")

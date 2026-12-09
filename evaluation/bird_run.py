@@ -25,7 +25,7 @@ from sqai.llm import (max_tokens, models, providers, read_setting,
                       temperature)
 from sqai.state import max_attempts
 
-results_dir = "evaluation/results"
+results_dir = "results/ablation"
 conditions = ("full", "zero_shot", "no_validator", "react")
 # These errors (bad key, no credit, unknown model) would hit every
 # question, so the run stops instead of carrying on.

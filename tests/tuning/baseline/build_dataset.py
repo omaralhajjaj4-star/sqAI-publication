@@ -1,9 +1,11 @@
 # Turns every model's baseline log into one table to analyse: one row per
 # question and model, with its scores, retries, the gold answer and ours.
 # No model calls; it only runs SQL on the local databases, so it is free to
-# re-run. Run from the repo root: python -m baseline.build_dataset
+# re-run. Run from the repo root:
+# python -m tests.tuning.baseline.build_dataset
 # For the no-supervisor run add its folder:
-# python -m baseline.build_dataset baseline/results_no_supervisor
+# python -m tests.tuning.baseline.build_dataset \
+#     results/tuning/baseline_no_supervisor
 
 
 import csv
@@ -20,7 +22,7 @@ from sqai.database import run_query
 
 # Each condition has its own folder; the no-supervisor table gets its own
 # name so the two files are never mixed up.
-results_dir = sys.argv[1] if len(sys.argv) > 1 else "baseline/results"
+results_dir = sys.argv[1] if len(sys.argv) > 1 else "results/tuning/baseline"
 dataset_name = ("no_supervisor_dataset.csv" if "no_supervisor" in results_dir
                 else "dataset.csv")
 dataset_path = os.path.join(results_dir, dataset_name)

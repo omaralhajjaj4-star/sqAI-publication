@@ -20,9 +20,14 @@ sqai/                 Agent pipeline (importable package)
   sql_agents.py         Schema selector, SQL writer and executor
   database.py           Read-only access to the BIRD SQLite files
 data_prep/            Download BIRD and build the question sets
-baseline/             The 50-question baseline set, its sampler, the
-                      run (all models, with or without the supervisor)
-                      and the dataset.csv / no_supervisor_dataset.csv builder
+tests/                The test runs, by type of test
+  tuning/               Run on BIRD train questions while tuning
+    baseline/             First pipeline, with or without the supervisor
+    selector/             With and without the schema selector
+    pipeline/             Pipeline before and after tuning
+  final/                Run once on the final pipeline
+    dev/                  BIRD dev, and the 300-question ablation subset
+    heldout/              The 100 held-out train questions
 evaluation/           BIRD runner and scorer
   bird_data.py          Loads a split (dev, ablation, tune, heldout, baseline)
   bird_run.py           Runs a condition on a split and logs every answer
@@ -30,8 +35,13 @@ evaluation/           BIRD runner and scorer
   bird_score.py         Official execution accuracy by difficulty
   call_log.py           Records model, host and tokens of every call
   official/             BIRD's evaluation.py, unchanged
-  results/              Result files (tracked, the evidence for the paper)
-data/                 Tuning and held-out question sets (raw BIRD data is local only)
+results/              Result files (tracked, the evidence for the paper)
+  tuning/               One folder per tuning run
+  final/                Dev and held-out runs
+  ablation/             Full pipeline and ablation runs on the subset
+notebooks/            One analysis notebook per test
+figures/              The figures each notebook saves, one folder each
+data/                 Every question set (raw BIRD data is local only)
 docs/                 Plan, data sources and tuning log
 ```
 
@@ -61,7 +71,11 @@ python -m evaluation.bird_score --gold tune
 python -m evaluation.bird_run --split tune --condition full
 
 # Score the run
-python -m evaluation.bird_score evaluation/results/tune_full_deepseek-flash
+python -m evaluation.bird_score results/ablation/tune_full_deepseek-flash
+
+# Each test runs as a module, then builds its table, for example
+python -m tests.final.dev.run_dev
+python -m tests.final.dev.build_dataset
 ```
 
 Set `SQAI_WRITER_MODEL` in `.env`, or in the shell for one run, to switch writer. A run resumes where it stopped when the same command is run again.

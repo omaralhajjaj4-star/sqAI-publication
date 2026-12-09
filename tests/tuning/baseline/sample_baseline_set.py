@@ -1,7 +1,7 @@
 # Picks 50 of the 197 tune questions to measure the baseline on, with the
 # same database and level mix as the tune set. The other 147 stay free for
 # checking fixes. Run from the repo root:
-# python -m baseline.sample_baseline_set
+# python -m tests.tuning.baseline.sample_baseline_set
 
 
 import json
@@ -16,7 +16,7 @@ from data_prep.tuning_config import seed
 
 # Input: the 197 tune questions. Output: the 50 picked for the baseline.
 tune_path = Path("data/bird_tune_set.json")
-baseline_path = Path("baseline/bird_baseline_set.json")
+baseline_path = Path("data/bird_baseline_set.json")
 baseline_size = 50
 
 

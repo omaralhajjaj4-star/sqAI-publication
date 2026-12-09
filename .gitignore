@@ -9,7 +9,7 @@ __pycache__/
 .venv/
 venv/
 
-# Scratch exports; final results live in evaluation/results/ and are tracked
+# Scratch exports; final results live in results/ and are tracked
 langsmith_export/
 test_analysis/
 
@@ -20,6 +20,9 @@ data/*
 !data/bird_heldout_set.json
 !data/bird_prompt_examples.json
 !data/bird_ablation_set.json
+!data/bird_baseline_set.json
+!data/bird_selector_test_set.json
+!data/bird_pipeline_test_set.json
 
 # OS and Office noise
 .DS_Store

@@ -3,9 +3,9 @@
 # baseline writers, and logs one row per question. This makes real model
 # calls, so it costs money; finished writers are skipped.
 # Run from the repo root, once per condition:
-# python -m selector_test.run_selector_test
-# python -m selector_test.run_selector_test --no-selector
-# Then build each table with selector_test.build_dataset.
+# python -m tests.tuning.selector.run_selector_test
+# python -m tests.tuning.selector.run_selector_test --no-selector
+# Then build each table with tests.tuning.selector.build_dataset.
 
 
 import json
@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import openai
 from langchain_core.messages import HumanMessage
 
-from baseline.run_baseline import workers, writers
+from tests.tuning.baseline.run_baseline import workers, writers
 from evaluation.bird_data import load_split
 from evaluation.bird_run import fatal_status, git, run_info
 from evaluation.call_log import CallLog, add_hosts
@@ -30,7 +30,7 @@ from sqai.state import max_attempts
 # it the inclusive selector picks them. Each condition has its own folder.
 use_selector = "--no-selector" not in sys.argv
 condition = "inclusive" if use_selector else "no_selector"
-results_dir = f"selector_test/results_{condition}"
+results_dir = f"results/tuning/selector_{condition}"
 split = "selector_test"
 # Rough tokens per question, from the baseline average (about 4,800 in and
 # 500 out) plus room for the full schema and the result preview.
@@ -114,7 +114,8 @@ def run_writer():
         "git_commit": git("rev-parse", "HEAD"),
         # True if the code had changes that were not committed yet.
         "git_dirty": bool(git("status", "--porcelain", "--", "sqai",
-                              "evaluation/*.py", "selector_test/*.py")),
+                              "evaluation/*.py",
+                              "tests/tuning/selector/*.py")),
         **run_info(split),
     }
     manifest_path = os.path.join(out, "manifest.json")
@@ -169,7 +170,8 @@ def main():
           "questions are skipped).")
     for writer_model in writers:
         result = subprocess.run(
-            [sys.executable, "-m", "selector_test.run_selector_test", "one",
+            [sys.executable, "-m",
+             "tests.tuning.selector.run_selector_test", "one",
              *sys.argv[1:]],
             env={**os.environ, "SQAI_WRITER_MODEL": writer_model})
         # One writer failing (e.g. no credit) should not stop the others.
