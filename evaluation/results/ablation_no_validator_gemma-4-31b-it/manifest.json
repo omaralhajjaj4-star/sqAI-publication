@@ -5,7 +5,7 @@
   "temperature": 0,
   "max_tokens": 2048,
   "max_attempts": 3,
-  "git_commit": "ec2adc3f5d2bc258934dda7cbce589d092bf4520",
+  "git_commit": "2db3924ff71d5c5ae3533a6d6a783189c509eb75",
   "git_dirty": false,
   "started": "2026-12-09T09:12:04+00:00",
   "models": {
