@@ -570,8 +570,14 @@ you may look at the database and test queries before you answer.
 - list_tables: the names of every table.
 - describe_table: one table's columns and 3 sample rows.
 - run_sql: run a read-only SELECT and see its first rows.
-You have at most {max_tool_calls} tool calls in total. Use them only
-when they help. When you are sure of the query, give your answer by
-calling SQLWriterOutput with reason and sql_code, as in the examples.
-If you run out of tool calls without calling SQLWriterOutput, the
-question counts as unanswered."""
+You have at most {max_tool_calls} tool calls in total. Test your query
+with run_sql before you answer; an answer given before any run_sql is
+sent back. When you are sure of the query, give your answer by calling
+SQLWriterOutput with reason and sql_code, as in the examples. If you
+run out of tool calls without calling SQLWriterOutput, the question
+counts as unanswered."""
+
+# Sent back when the ReAct writer answers before testing its query.
+react_test_first_prompt = """Not accepted yet: test your query with
+run_sql first, check the result answers the question, then call
+SQLWriterOutput."""
