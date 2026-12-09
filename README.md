@@ -57,7 +57,7 @@ python -m data_prep.sample_ablation_set
 # Check which gold queries fail on this machine
 python -m evaluation.bird_score --gold tune
 
-# Run a condition (full, zero_shot, no_validator) on a split
+# Run a condition (full, zero_shot, no_validator, react) on a split
 python -m evaluation.bird_run --split tune --condition full
 
 # Score the run
