@@ -1,0 +1,187 @@
+{
+  "split": "ablation",
+  "condition": "zero_shot",
+  "limit": null,
+  "temperature": 0,
+  "max_tokens": 2048,
+  "max_attempts": 3,
+  "git_commit": "ec2adc3f5d2bc258934dda7cbce589d092bf4520",
+  "git_dirty": false,
+  "started": "2026-12-09T08:31:18+00:00",
+  "models": {
+    "selector": "openrouter:openai/gpt-oss-20b",
+    "writer": "novita:zai-org/glm-5.3-flash",
+    "validator": "openrouter:openai/gpt-oss-20b",
+    "router": "openrouter:openai/gpt-oss-20b"
+  },
+  "provider_settings": {
+    "selector": {
+      "provider": {
+        "order": [
+          "deepinfra"
+        ],
+        "quantizations": [
+          "bf16"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true
+      },
+      "reasoning": {
+        "effort": "low"
+      }
+    },
+    "writer": {
+      "enable_thinking": false
+    },
+    "validator": {
+      "provider": {
+        "order": [
+          "deepinfra"
+        ],
+        "quantizations": [
+          "bf16"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true
+      },
+      "reasoning": {
+        "effort": "low"
+      }
+    },
+    "router": {
+      "provider": {
+        "order": [
+          "deepinfra"
+        ],
+        "quantizations": [
+          "bf16"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true
+      },
+      "reasoning": {
+        "effort": "low"
+      }
+    }
+  },
+  "files_sha256": {
+    "data/bird/dev_20240627/dev.json": "630272f2b1c44d8cef2c3b246f623355cf0bbc1e832c81061df895530dfc2f06",
+    "data/bird_ablation_set.json": "877db3ef1cd48a3ab87d874198ddda7effeb1b14e52a2b9208812ef694184e57"
+  },
+  "python": "3.14.9",
+  "packages": {
+    "PyYAML": "6.0.4",
+    "Pygments": "2.21.0",
+    "SQLAlchemy": "2.1.10",
+    "aiohappyeyeballs": "2.7.1",
+    "aiohttp": "3.14.5",
+    "aiosignal": "1.4.0",
+    "annotated-types": "0.8.0",
+    "anyio": "4.16.0",
+    "asttokens": "3.0.2",
+    "attrs": "26.1.0",
+    "certifi": "2026.11.20",
+    "charset-normalizer": "3.5.3",
+    "colorama": "0.4.6",
+    "comm": "0.2.3",
+    "contourpy": "1.4.0",
+    "cycler": "0.12.1",
+    "debugpy": "1.8.22",
+    "distro": "1.9.0",
+    "executing": "2.3.0",
+    "fastjsonschema": "2.22.3",
+    "fonttools": "4.69.1",
+    "formulaic": "1.2.2",
+    "frozenlist": "1.8.0",
+    "func_timeout": "4.3.5",
+    "h11": "0.16.0",
+    "httpcore": "1.0.9",
+    "httpcore2": "2.18.0",
+    "httpx": "0.29.0",
+    "httpx-sse": "0.4.3",
+    "httpx2": "2.18.0",
+    "idna": "3.21",
+    "interface_meta": "2.0.1",
+    "ipykernel": "7.4.0",
+    "ipython": "9.19.1",
+    "ipython_pygments_lexers": "1.2.0",
+    "jedi": "0.20.1",
+    "jiter": "0.19.0",
+    "jsonpatch": "1.48",
+    "jsonpointer": "3.12",
+    "jsonschema": "4.26.0",
+    "jsonschema-specifications": "2025.9.1",
+    "jupyter_client": "8.10.0",
+    "jupyter_core": "5.9.1",
+    "kiwisolver": "1.5.1",
+    "langchain": "1.5.2",
+    "langchain-classic": "1.1.0",
+    "langchain-community": "0.4.2",
+    "langchain-core": "1.9.2",
+    "langchain-openai": "1.8.7",
+    "langchain-protocol": "0.0.22",
+    "langchain-text-splitters": "1.2.0",
+    "langgraph": "1.2.25",
+    "langgraph-checkpoint": "4.3.2",
+    "langgraph-prebuilt": "1.1.3",
+    "langgraph-sdk": "0.4.14",
+    "langsmith": "0.16.9",
+    "matplotlib": "3.11.2",
+    "matplotlib-inline": "0.2.2",
+    "multidict": "7.2.1",
+    "narwhals": "2.30.0",
+    "nbclient": "0.11.0",
+    "nbformat": "5.11.1",
+    "nest-asyncio2": "1.7.4",
+    "numpy": "2.5.5",
+    "openai": "3.65.0",
+    "orjson": "3.13.0",
+    "ormsgpack": "1.13.1",
+    "packaging": "26.4",
+    "pandas": "3.1.2",
+    "parso": "0.8.7",
+    "patsy": "1.0.3",
+    "pillow": "13.0.0",
+    "platformdirs": "4.14.9",
+    "plotly": "7.2.0",
+    "prompt_toolkit": "3.0.53",
+    "propcache": "0.5.4",
+    "psutil": "7.2.2",
+    "pure_eval": "0.2.4",
+    "pydantic": "2.14.4",
+    "pydantic-settings": "2.16.4",
+    "pydantic_core": "2.50.5",
+    "pyparsing": "3.3.3",
+    "python-dateutil": "4.0.0",
+    "python-dotenv": "1.2.4",
+    "pyzmq": "27.3.0",
+    "referencing": "0.37.0",
+    "regex": "2026.12.6",
+    "requests": "2.34.2",
+    "requests-toolbelt": "1.0.0",
+    "rpds-py": "2026.9.1",
+    "scipy": "1.18.1",
+    "seaborn": "0.13.2",
+    "sniffio": "1.3.1",
+    "sqai": "0.1.0",
+    "sqlglot": "30.38.0",
+    "stack-data": "0.6.3",
+    "statsmodels": "0.15.0",
+    "tenacity": "9.2.1",
+    "tiktoken": "0.14.0",
+    "tornado": "6.6.2",
+    "traitlets": "5.16.1",
+    "truststore": "0.10.5",
+    "typing-inspection": "0.4.5",
+    "typing_extensions": "4.16.0",
+    "tzdata": "2026.6",
+    "urllib3": "2.8.0",
+    "uuid_utils": "0.20.0",
+    "wcwidth": "0.9.6",
+    "websockets": "17.4",
+    "wrapt": "2.5.2",
+    "xxhash": "4.1.0",
+    "yarl": "1.25.1",
+    "zstandard": "0.26.0"
+  }
+}
