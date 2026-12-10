@@ -7,7 +7,11 @@
 # Run from the repo root:
 # python -m tests.final.dev.run_dev             (all 1,534 dev questions)
 # python -m tests.final.dev.run_dev --ablation  (fixed 300-question subset)
-# Then build the table: python -m tests.final.dev.build_dataset [--ablation]
+# python -m tests.final.dev.run_dev --new-dev   (corrected dev, 2025-11-06;
+#     run python -m evaluation.splice_dev1106 first, so only the questions
+#     whose wording or evidence changed are run again)
+# Then build the table:
+# python -m tests.final.dev.build_dataset [--ablation | --new-dev]
 
 
 import os
@@ -25,6 +29,9 @@ runner.condition = "final"
 runner.split = "ablation" if ablation else "dev"
 runner.results_dir = ("results/ablation/full_pipeline" if ablation
                       else "results/final/dev")
+# The corrected dev gets its own split and folder, next to the old ones.
+if "--new-dev" in sys.argv:
+    runner.split, runner.results_dir = "dev1106", "results/final/dev_1106"
 # Mean cost of one question-run in USD (writer and helper), from the
 # held-out logs scaled to the dev schemas, which are about twice as long.
 usd_per_run = 0.001

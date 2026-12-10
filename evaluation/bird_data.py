@@ -6,6 +6,7 @@ import os
 import random
 
 dev_json = "data/bird/dev_20240627/dev.json"
+dev1106_json = "data/bird/dev_20251106/dev.json"
 train_json = "data/bird/train/train.json"
 ablation_json = "data/bird_ablation_set.json"
 tune_json = "data/bird_tune_set.json"
@@ -20,10 +21,13 @@ pipeline_test_json = "data/bird_pipeline_test_set.json"
 # 50 of the tune questions to measure the baseline on. selector_test: 50
 # other tune questions for the with/without selector test. pipeline_test:
 # 50 more tune questions for the old vs new prompts test (S8).
+# dev1106: the same 1,534 questions from the corrected dev released on
+# 2025-11-06.
 # Each split lists the files it is built from, and runs save their hashes.
 split_files = {
     "dev": [dev_json],
     "ablation": [dev_json, ablation_json],
+    "dev1106": [dev1106_json],
     "tune": [train_json, tune_json],
     "heldout": [train_json, heldout_json],
     "baseline": [train_json, baseline_json],
@@ -32,12 +36,14 @@ split_files = {
 }
 
 # How many questions each split must have, so a short file stops the run.
-split_sizes = {"dev": 1534, "ablation": 300, "tune": 195, "heldout": 100,
-               "baseline": 50, "selector_test": 50, "pipeline_test": 50}
+split_sizes = {"dev": 1534, "ablation": 300, "dev1106": 1534, "tune": 195,
+               "heldout": 100, "baseline": 50, "selector_test": 50,
+               "pipeline_test": 50}
 
 # Which script makes each file, so a missing file can say how to get it.
 makers = {
     dev_json: "data_prep.fetch_bird_dev",
+    dev1106_json: "data_prep.fetch_bird_dev_1106",
     train_json: "data_prep.fetch_bird_train",
     ablation_json: "data_prep.sample_ablation_set",
     tune_json: "data_prep.sample_tuning_set",
@@ -59,8 +65,8 @@ def read_json(path: str):
 
 def load_split(split: str, limit: int | None = None) -> list[dict]:
     """Return every question in a split, sorted by question_id."""
-    if split == "dev":
-        questions = read_json(dev_json)
+    if split in ("dev", "dev1106"):
+        questions = read_json(split_files[split][0])
     elif split == "ablation":
         wanted = {q["question_id"] for q in read_json(ablation_json)}
         questions = [q for q in read_json(dev_json)
